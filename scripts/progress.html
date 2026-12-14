@@ -1,0 +1,389 @@
+﻿<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width, initial-scale=1"
+/>
+<title>Scarlett · Function map</title>
+<style>
+  :root {
+    color-scheme: light dark;
+  }
+  body {
+    margin: 0 auto;
+    padding: 0 12px;
+    max-width: min(980px, calc(100svh - 140px));
+    min-width: min(88vw, 480px);
+    font: 14px system-ui;
+    color: var(--foreground, CanvasText);
+  }
+  header,
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 10px 0;
+  }
+  strong {
+    font-size: 20px;
+    letter-spacing: -0.6px;
+  }
+  small,
+  footer {
+    font-size: 12px;
+    opacity: 0.85;
+  }
+  button,
+  select {
+    background: var(--secondary, ButtonFace);
+    color: inherit;
+    border: 1px solid var(--border, GrayText);
+    padding: 5px 8px;
+    border-radius: 6px;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    touch-action: none;
+    cursor: crosshair;
+    background: #101722;
+  }
+  i {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 5px;
+  }
+  output {
+    position: fixed;
+    pointer-events: none;
+    background: #091320f5;
+    color: white;
+    max-width: min(360px, 85vw);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    font: 13px/1.6 monospace;
+    padding: 8px 12px;
+    border-radius: 5px;
+  }
+  nav {
+    margin-top: 12px;
+  }
+  a {
+    color: inherit;
+  }
+  @media (max-width: 640px) {
+    body {
+      max-width: 100%;
+    }
+  }
+</style>
+<nav>
+  <a href="https://github.com/shrddr/xbox_names">shrddr / xbox_names</a> ·
+  Scarlett function map
+</nav>
+<header>
+  <div><strong>SUMMARY</strong><br /><small>DETAILS</small></div>
+  <div>
+    <label><input type="checkbox" id="guide" /> Trace RVA</label>
+    <select id="order" aria-label="Layout">
+      <option>Hilbert · RVA</option>
+      <option>Treemap · RVA</option>
+    </select>
+    <button id="reset">Reset zoom</button>
+  </div>
+</header>
+<canvas aria-label="RVA map sized by function bytes"></canvas>
+<footer>
+  <span>LEGEND</span><span>Hover for RVA · Scroll to zoom · Drag to pan</span>
+</footer>
+<output hidden></output>
+<script>
+  const data = DATA_ARRAY,
+    names = NAME_MAP,
+    partial = PARTIAL_MAP,
+    N = data.length / 2,
+    addr = new Uint32Array(N),
+    size = new Uint32Array(N),
+    known = new Uint8Array(N);
+  const ids = Uint32Array.from({ length: N }, (_, i) => i),
+    sum = new Float64Array(N + 1),
+    boxes = new Float64Array(N * 4);
+  for (let i = 0, a = 0; i < N; i++) {
+    addr[i] = a += data[2 * i];
+    size[i] = data[2 * i + 1];
+    known[i] = partial[a] ? 2 : names[a] ? 1 : 0;
+  }
+  const c = document.querySelector("canvas"),
+    ctx = c.getContext("2d"),
+    tip = document.querySelector("output"),
+    sort = document.querySelector("select");
+  let z = 1,
+    x = 0,
+    y = 0,
+    drag = null,
+    frame = 0;
+  function layout(l, r, u, v, w, h) {
+    if (r - l === 1) {
+      const j = 4 * ids[l];
+      boxes[j] = u;
+      boxes[j + 1] = v;
+      boxes[j + 2] = w;
+      boxes[j + 3] = h;
+      return;
+    }
+    let a = l + 1,
+      b = r - 1,
+      mid = (sum[l] + sum[r]) / 2;
+    while (a < b) {
+      const m = (a + b) >> 1;
+      if (sum[m] < mid) a = m + 1;
+      else b = m;
+    }
+    if (a > l + 1 && mid - sum[a - 1] < sum[a] - mid) a--;
+    const t = (sum[a] - sum[l]) / (sum[r] - sum[l]);
+    if (w >= h) {
+      layout(l, a, u, v, w * t, h);
+      layout(a, r, u + w * t, v, w * (1 - t), h);
+    } else {
+      layout(l, a, u, v, w, h * t);
+      layout(a, r, u, v + h * t, w, h * (1 - t));
+    }
+  }
+  const guide = document.querySelector("#guide");
+  guide.onchange = refresh;
+  const W = 2048,
+    im = ctx.createImageData(W, W),
+    pixels = new Uint32Array(im.data.buffer),
+    owner = new Uint32Array(W * W);
+  const colors = COLOR_ARRAY;
+  const palette = colors
+    .map((c) => c.slice(1))
+    .map((h) =>
+      parseInt("ff" + h.slice(4) + h.slice(2, 4) + h.slice(0, 2), 16),
+    );
+  function hilbert() {
+    const grid = 16384,
+      scale = (W * z) / grid,
+      ox = x * W,
+      oy = y * W,
+      step = sum[N] / (grid * grid);
+    let i = 0;
+    // Each node covers a consecutive interval of the curve. Skip offscreen nodes
+    // and fill single-function squares without visiting their individual cells.
+    function visit(u, v, ax, ay, bx, by, d, n) {
+      const X = Math.round(ox + scale * (u + Math.min(0, ax + bx))),
+        Y = Math.round(oy + scale * (v + Math.min(0, ay + by)));
+      const R = Math.round(ox + scale * (u + Math.max(0, ax + bx))),
+        B = Math.round(oy + scale * (v + Math.max(0, ay + by)));
+      if (X >= W || Y >= W || R <= 0 || B <= 0 || X === R || Y === B) return;
+      const first = (d + 0.5) * step,
+        last = (d + n - 0.5) * step;
+      while (sum[i + 1] <= first) i++;
+      if (sum[i + 1] > last || (R - X === 1 && B - Y === 1)) {
+        while (sum[i + 1] <= (d + n / 2) * step) i++;
+        for (let row = Math.max(0, Y); row < Math.min(W, B); row++) {
+          const a = row * W + Math.max(0, X),
+            b = row * W + Math.min(W, R);
+          if (b === a + 1) owner[a] = i;
+          else owner.fill(i, a, b);
+        }
+        return;
+      }
+      ax /= 2;
+      ay /= 2;
+      bx /= 2;
+      by /= 2;
+      n /= 4;
+      visit(u, v, bx, by, ax, ay, d, n);
+      visit(u + ax, v + ay, ax, ay, bx, by, d + n, n);
+      visit(u + ax + bx, v + ay + by, ax, ay, bx, by, d + 2 * n, n);
+      visit(u + ax + 2 * bx, v + ay + 2 * by, -bx, -by, -ax, -ay, d + 3 * n, n);
+    }
+    visit(0, 0, 0, grid, grid, 0, 0, grid * grid);
+    for (let j = 0; j < owner.length; j++) {
+      const k = owner[j];
+      pixels[j] = palette[4 * known[k] + (k % 4)];
+    }
+    ctx.putImageData(im, 0, 0);
+    if (guide.checked) {
+      const pts = [];
+      function path(u, v, a, b, h, k, n) {
+        if (!n) {
+          pts.push([
+            (x + z * (u + (a + h) / 2)) * W,
+            (y + z * (v + (b + k) / 2)) * W,
+          ]);
+          return;
+        }
+        a /= 2;
+        b /= 2;
+        h /= 2;
+        k /= 2;
+        path(u, v, h, k, a, b, n - 1);
+        path(u + a, v + b, a, b, h, k, n - 1);
+        path(u + a + h, v + b + k, a, b, h, k, n - 1);
+        path(u + a + 2 * h, v + b + 2 * k, -h, -k, -a, -b, n - 1);
+      }
+      path(0, 0, 0, 1, 1, 0, 3);
+      ctx.save();
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      for (const p of pts) ctx.lineTo(...p);
+      ctx.lineWidth = 11;
+      ctx.strokeStyle = "#101722bb";
+      ctx.stroke();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#fff";
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      for (let k = 1; k < pts.length; k++) {
+        const [a, b] = pts[k - 1],
+          [u, v] = pts[k];
+        ctx.save();
+        ctx.translate((a + u) / 2, (b + v) / 2);
+        ctx.rotate(Math.atan2(v - b, u - a));
+        ctx.beginPath();
+        ctx.moveTo(18, 0);
+        ctx.lineTo(-13, -12);
+        ctx.lineTo(-13, 12);
+        ctx.fill();
+        ctx.restore();
+      }
+      for (const [k, t] of [
+        [0, "Start"],
+        [63, "End"],
+      ]) {
+        const [u, v] = pts[k];
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(u - 70, v - 31, 140, 62);
+        ctx.fillStyle = "#111827";
+        ctx.font = "bold 38px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(t, u, v + 13);
+      }
+      ctx.restore();
+    }
+  }
+
+  function rebuild() {
+    const mode = sort.selectedIndex;
+    guide.disabled = mode === 1;
+    for (let k = 0; k < N; k++) sum[k + 1] = sum[k] + size[ids[k]];
+    if (mode) layout(0, N, 0, 0, 1, 1);
+    resetView();
+  }
+  function draw() {
+    frame = 0;
+    if (!sort.selectedIndex) return hilbert();
+    const W = c.width,
+      S = W * z;
+    ctx.fillStyle = "#101722";
+    ctx.fillRect(0, 0, W, W);
+
+    for (let i = 0; i < N; i++) {
+      const j = 4 * i,
+        u = boxes[j] * S + x * W,
+        v = boxes[j + 1] * S + y * W,
+        w = boxes[j + 2] * S,
+        h = boxes[j + 3] * S;
+      if (u > W || v > W || u + w < 0 || v + h < 0) continue;
+
+      ctx.fillStyle = colors[known[i] * 4 + (i % 4)];
+      ctx.fillRect(
+        Math.round(u),
+        Math.round(v),
+        Math.round(u + w) - Math.round(u),
+        Math.round(v + h) - Math.round(v),
+      );
+    }
+  }
+  function refresh() {
+    x = Math.max(1 - z, Math.min(0, x));
+    y = Math.max(1 - z, Math.min(0, y));
+    tip.hidden = true;
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+  function resetView() {
+    z = 1;
+    x = y = 0;
+    refresh();
+  }
+  document.querySelector("button").onclick = resetView;
+  sort.onchange = rebuild;
+  c.width = c.height = W;
+  rebuild();
+  c.onwheel = (e) => {
+    e.preventDefault();
+    const w = c.clientWidth,
+      t = Math.max(1, Math.min(2048, z * Math.exp(-e.deltaY * 0.002))) / z;
+    x = x * t + (e.offsetX / w) * (1 - t);
+    y = y * t + (e.offsetY / w) * (1 - t);
+    z *= t;
+    refresh();
+  };
+  c.onpointerdown = (e) => {
+    drag = [e.clientX, e.clientY, x, y];
+    c.setPointerCapture(e.pointerId);
+  };
+  c.onpointerup = c.onpointercancel = () => (drag = null);
+  c.onpointerleave = () => (tip.hidden = true);
+  c.onpointermove = (e) => {
+    const w = c.clientWidth;
+    if (drag) {
+      x = drag[2] + (e.clientX - drag[0]) / w;
+      y = drag[3] + (e.clientY - drag[1]) / w;
+      refresh();
+      return;
+    }
+    const u = (e.offsetX / w - x) / z,
+      v = (e.offsetY / w - y) / z;
+    let j = 0;
+    if (!sort.selectedIndex) {
+      j =
+        4 *
+        owner[
+          Math.min(W - 1, Math.floor((e.offsetY / w) * W)) * W +
+            Math.min(W - 1, Math.floor((e.offsetX / w) * W))
+        ];
+    } else
+      for (; j < boxes.length; j += 4) {
+        if (
+          u < boxes[j] ||
+          u >= boxes[j] + boxes[j + 2] ||
+          v < boxes[j + 1] ||
+          v >= boxes[j + 1] + boxes[j + 3]
+        )
+          continue;
+        break;
+      }
+    if (j < boxes.length) {
+      const i = j / 4,
+        a = addr[i];
+      tip.textContent =
+        (names[a] || "Unnamed") +
+        (partial[a]
+          ? "\nPartially named · " + partial[a]
+          : names[a]
+            ? "\nFully named"
+            : "") +
+        "\nRVA 0x" +
+        a.toString(16) +
+        "  ·  " +
+        size[i].toLocaleString("en-US") +
+        " bytes";
+      tip.hidden = false;
+      tip.style.left =
+        Math.max(
+          0,
+          Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 14),
+        ) + "px";
+      tip.style.top =
+        (e.clientY + tip.offsetHeight + 18 > innerHeight
+          ? e.clientY - tip.offsetHeight - 10
+          : e.clientY + 14) + "px";
+    }
+  };
+</script>
