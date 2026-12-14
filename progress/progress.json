@@ -5,11 +5,13 @@
   "sha256": "e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993"
  },
  "functions": 439477,
- "named": 13265,
- "percent": 3.018,
+ "named": 13791,
+ "percent": 3.138,
  "named_data": 4030,
  "classes": {
   "RenderSharedBindings": 341,
+  "ScriptNative": 282,
+  "ScriptCommand": 263,
   "CPedECS": 254,
   "GlobalECS": 245,
   "GpuTextureStreaming": 242,
@@ -21,9 +23,7 @@
   "GpuSharedBindings": 96,
   "GpuComputeContext": 96,
   "GpuComputeTextureUseAdapter": 95,
-  "CObjectECS": 93,
-  "GpuGraphicsTextureUseAdapter": 87,
-  "grcTexture": 81
+  "CObjectECS": 93
  },
  "regions": [
   {
@@ -51,7 +51,7 @@
    "start": "0x3443b0",
    "end": "0x43b710",
    "functions": 3663,
-   "named": 107,
+   "named": 108,
    "label": "RenderEntityMeshletCulling / GpuSharedBindings"
   },
   {
@@ -114,7 +114,7 @@
    "start": "0xc06910",
    "end": "0xd16650",
    "functions": 3663,
-   "named": 127,
+   "named": 128,
    "label": "CPedECS / RenderTarget"
   },
   {
@@ -135,7 +135,7 @@
    "start": "0xf486d0",
    "end": "0x1090b40",
    "functions": 3663,
-   "named": 92,
+   "named": 93,
    "label": "RenderCascadeshadowsClassify / VehicleGlassComponent"
   },
   {
@@ -156,7 +156,7 @@
    "start": "0x12e10d0",
    "end": "0x140dca0",
    "functions": 3663,
-   "named": 64,
+   "named": 65,
    "label": "RenderIndirectLayoutBuilder / WorldSys"
   },
   {
@@ -170,14 +170,14 @@
    "start": "0x15325d0",
    "end": "0x16713e0",
    "functions": 3663,
-   "named": 98,
+   "named": 99,
    "label": "GpuVertexBufferEditor / GpuQueueFence"
   },
   {
    "start": "0x1671410",
    "end": "0x1791c70",
    "functions": 3663,
-   "named": 41,
+   "named": 43,
    "label": "Imposter / grcTexture"
   },
   {
@@ -198,21 +198,21 @@
    "start": "0x19bb810",
    "end": "0x1ad8510",
    "functions": 3663,
-   "named": 72,
+   "named": 75,
    "label": "GpuTextureStreaming / GpuDescriptorTableCopies"
   },
   {
    "start": "0x1ad8a60",
    "end": "0x1c1f630",
    "functions": 3663,
-   "named": 90,
+   "named": 91,
    "label": "skel / StaticRegistry"
   },
   {
    "start": "0x1c1f660",
    "end": "0x1dce420",
    "functions": 3663,
-   "named": 153,
+   "named": 154,
    "label": "GpuTextureStreamingAllocationCache / Ped"
   },
   {
@@ -226,15 +226,15 @@
    "start": "0x1fdd640",
    "end": "0x20a4340",
    "functions": 3663,
-   "named": 106,
-   "label": "RenderSharedBindings"
+   "named": 124,
+   "label": "ScriptCommand / RenderSharedBindings"
   },
   {
    "start": "0x20a43d0",
    "end": "0x21487c0",
    "functions": 3663,
-   "named": 70,
-   "label": "GpuTextureStreaming / VehicleModel"
+   "named": 78,
+   "label": "ScriptCommand / GpuTextureStreaming"
   },
   {
    "start": "0x21487e0",
@@ -485,14 +485,14 @@
    "start": "0x3beb7f0",
    "end": "0x3cb44e0",
    "functions": 3663,
-   "named": 21,
-   "label": "0x3beb7f0"
+   "named": 203,
+   "label": "ScriptNative / ScriptCommand"
   },
   {
    "start": "0x3cb44f0",
    "end": "0x3d96900",
    "functions": 3663,
-   "named": 10,
+   "named": 11,
    "label": "0x3cb44f0"
   },
   {
@@ -625,15 +625,15 @@
    "start": "0x496e3a0",
    "end": "0x4a80620",
    "functions": 3663,
-   "named": 15,
-   "label": "jpeg / JpegMarker"
+   "named": 24,
+   "label": "ScriptNative / jpeg"
   },
   {
    "start": "0x4a80690",
    "end": "0x4b49810",
    "functions": 3663,
-   "named": 40,
-   "label": "ScriptNative / VehicleCreateInput"
+   "named": 301,
+   "label": "ScriptNative / ScriptCommand"
   },
   {
    "start": "0x4b498a0",
@@ -716,7 +716,7 @@
    "start": "0x56d7350",
    "end": "0x578f920",
    "functions": 3663,
-   "named": 169,
+   "named": 170,
    "label": "GpuSharedBindings / RenderTAA2FrameState"
   },
   {
@@ -744,8 +744,8 @@
    "start": "0x58c50d0",
    "end": "0x591d300",
    "functions": 3663,
-   "named": 61,
-   "label": "0x58c50d0"
+   "named": 65,
+   "label": "ScriptCommand"
   },
   {
    "start": "0x591d360",
@@ -779,14 +779,14 @@
    "start": "0x5a42810",
    "end": "0x5a8d940",
    "functions": 3663,
-   "named": 146,
+   "named": 147,
    "label": "CTaskVehicleBlockCruiseInFront / CSaveGarages"
   },
   {
    "start": "0x5a8d9c0",
    "end": "0x5aeb830",
    "functions": 3663,
-   "named": 204,
+   "named": 205,
    "label": "pool / RenderCascadeshadows"
   },
   {
@@ -800,14 +800,14 @@
    "start": "0x5b4e750",
    "end": "0x5bf2a20",
    "functions": 3663,
-   "named": 160,
+   "named": 162,
    "label": "Ped / RenderDevice"
   },
   {
    "start": "0x5bf2b60",
    "end": "0x5ccf070",
    "functions": 3663,
-   "named": 236,
+   "named": 237,
    "label": "RenderDevice / RenderSharedBindings"
   },
   {
@@ -828,8 +828,8 @@
    "start": "0x5d7abf0",
    "end": "0x5de26b0",
    "functions": 3663,
-   "named": 234,
-   "label": "0x5d7abf0"
+   "named": 248,
+   "label": "ScriptCommand"
   },
   {
    "start": "0x5de26d0",
@@ -842,8 +842,8 @@
    "start": "0x5e42b30",
    "end": "0x5e99ff0",
    "functions": 3663,
-   "named": 106,
-   "label": "AICondition"
+   "named": 117,
+   "label": "ScriptCommand / AICondition"
   },
   {
    "start": "0x5e9a050",
