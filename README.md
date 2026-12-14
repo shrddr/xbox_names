@@ -5,7 +5,7 @@
 
 **14,176 / 436,336 functions named (3.25%)**, covering **4.93%** of function bytes.
 
-🟢 12,164 fully named · 🟡 2,012 partially named · ⚪ 422,160 unnamed
+🟢 12,167 fully named · 🟡 2,009 partially named · ⚪ 422,160 unnamed
 
 [![Hilbert map of function sizes in RVA order](progress/progress.svg)](https://shrddr.github.io/xbox_names/)
 
@@ -36,23 +36,42 @@
 
 ## File format
 
-There must be just a single row per each RVA.
+Use one row per RVA in `names.tsv`, with the header `rva` and `name` separated by a tab.
 
 RVAs are `0x{address - base:016x}`, for example, `0x140001234` with an image base of `0x140000000` is submitted as `0x0000000000001234`.
 
-Guessed names follow conventions:
-- class method, or class static function: `ClassName_MethodName` (no namespace)
-- virtual function of unknown yet purpose: `{ClassName}_q{offset}`
-- multiuse/folded helper function (uses hex notation): `call_virtual_20`
-- static variable: `g_GlobalVar`
-  
-Classes matched to earlier games or hash-derived carry exact names:
-- `rmc`: Render Model Core `rmcDrawable`)
+## Naming conventions
+
+Apply renames in your analysis database before exporting. A partial name is useful when it identifies a class, operation, or component. Keep unresolved identifiers in the name until you know what they mean.
+
+| Symbol | Convention | Example |
+| --- | --- | --- |
+| Instance or static method | `ClassName_MethodName`, omitting namespaces | `RenderDevice_Initialize` |
+| Nested class | Separate enclosing and nested class names with `__` | `CTaskCover__Tunables_Build` |
+| Constructor or destructor | Append `_ctor` or `_dtor` | `rmcDrawable_ctor`, `phBound_dtor` |
+| Deleting destructor | Append `_DeletingDestructor` | `grcTexture_DeletingDestructor` |
+| Virtual function table | Append `_vftable` | `MemoryAllocator_vftable` |
+| Virtual method of unknown purpose | Append `_q` and the slot's byte offset in the table | `RenderDrawableBase_q20` |
+| Parser structure descriptor | Append `_parStructure` | `fwConfigWithFilterBase_parStructure` |
+| Script native | `ScriptNative_GROUP_NAME` | `ScriptNative_ENTITY_IS_ENTITY_DEAD` |
+| Script command | `ScriptCommand_GROUP_NAME` | `ScriptCommand_ENTITY_IS_ENTITY_DEAD` |
+| Shared or folded helper | Describe the operation in snake_case, using hex for offsets | `return_FF`, `call_virtual_78_on_field_20` |
+| Global or static variable | Prefix with `g_` | `g_ScreenProbeTileDispatchArgs` |
+| Unresolved ECS identifier | Keep the component or global identifier | `CPedECS_GetC1E`, `GlobalECS_DispatchG41` |
+| Unresolved 32-bit hash | Keep all eight hexadecimal digits, including leading zeros | `WorldSys_0DB22B18_SkelUpdate` |
+
+Use uppercase hexadecimal without `0x` for hashes and virtual slot offsets. Pad slot offsets to at least two digits (`_q00`, `_q08`, `_q1A0`). Once you know a virtual method's purpose, use the regular method convention.
+
+Names matched by behavior to earlier games or hash-derived stay exact:
+
+- `rmc`: Render Model Core (`rmcDrawable`)
 - `grm`: Graphics Model (`grmShaderGroup`, `grmLodGroup`, `grmGeometry`)
 - `grc`: Graphics Core (`grcTexture`, `grcVertexBuffer`)
 - `pg`: Paging (`pgBase`, `pgDictionary`)
 - `ph`: Physics (`phBound`, `phInst`)
 - `cr`: Creature (`crSkeleton`, `crAnimation`)
+- `mv`: Motion Vector (`mvParameter`)
+- `cam`: Camera (`camCinematicDirector`, `camFollowCamera`)
 
 ## Import the names
 

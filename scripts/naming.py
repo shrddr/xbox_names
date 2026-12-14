@@ -42,14 +42,16 @@ def classify(name):
     s = re.sub(r"(?i:BC7)Mode[0-7](?=Block|_|$)", "Bc7Mode", s)
     for m in ID.finditer(s):
         if any(c.isdigit() for c in m[0]):
-            return True, "numeric identifier " + m[0]
+            return True, "numeric identifier"
     for token in HEX_OFFSET.findall(s):
         if token.startswith("D3D"):
             continue
         if not token.isdecimal() and any(c.isdigit() for c in token):
-            return True, "hex offset " + token
+            return True, "hex offset"
     if re.search(r"[0-9]{3,}(?:AtExit|AtShutdown)$", s):
         return True, "numeric cleanup target"
-    if re.search(r"_(?:0x)?[0-9A-F]{3,5}(?:_|$)", s):
+    # ADD and DEAD are ordinary words in script names. Require a digit or
+    # explicit hex prefix for short tokens, preserving all-letter long hashes.
+    if re.search(r"_(?:0x|(?=[A-F]*[0-9]))[0-9A-F]{3,5}(?:_|$)", s):
         return True, "numeric suffix"
     return False, "no placeholder detected"

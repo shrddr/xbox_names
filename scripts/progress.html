@@ -91,13 +91,15 @@
     <select id="order" aria-label="Layout">
       <option>Hilbert · RVA</option>
       <option>Treemap · RVA</option>
+      <option>Linear · RVA</option>
     </select>
     <button id="reset">Reset zoom</button>
   </div>
 </header>
 <canvas aria-label="RVA map sized by function bytes"></canvas>
 <footer>
-  <span>LEGEND</span><span>Hover for RVA · Scroll to zoom · Drag to pan</span>
+  <span>LEGEND</span>
+  <span>Ctrl+C copies RVA · Ctrl+Shift+C copies name · Scroll to zoom · Drag to pan</span>
 </footer>
 <output hidden></output>
 <script>
@@ -125,7 +127,15 @@
     y = 0,
     drag = null,
     frame = 0;
-  function layout(l, r, u, v, w, h) {
+  function layout(l, r, u, v, w, h, trace = null) {
+    // Retrace the same splits to sample consecutive RVA ranges at this zoom.
+    if (trace) {
+      if (u + w < -0.5 || v + h < -0.5 || u > 1.5 || v > 1.5) return;
+      if (w * h <= 0.08 || r - l === 1) {
+        trace.push([(u + w / 2) * W, (v + h / 2) * W, l, r]);
+        return;
+      }
+    }
     if (r - l === 1) {
       const j = 4 * ids[l];
       boxes[j] = u;
@@ -145,11 +155,11 @@
     if (a > l + 1 && mid - sum[a - 1] < sum[a] - mid) a--;
     const t = (sum[a] - sum[l]) / (sum[r] - sum[l]);
     if (w >= h) {
-      layout(l, a, u, v, w * t, h);
-      layout(a, r, u + w * t, v, w * (1 - t), h);
+      layout(l, a, u, v, w * t, h, trace);
+      layout(a, r, u + w * t, v, w * (1 - t), h, trace);
     } else {
-      layout(l, a, u, v, w, h * t);
-      layout(a, r, u, v + h * t, w, h * (1 - t));
+      layout(l, a, u, v, w, h * t, trace);
+      layout(a, r, u, v + h * t, w, h * (1 - t), trace);
     }
   }
   const guide = document.querySelector("#guide");
@@ -171,113 +181,156 @@
       oy = y * W,
       step = sum[N] / (grid * grid);
     let i = 0;
+    const points = [];
+    // Double the trace resolution at each doubling of zoom. Keep one extra
+    // cell around the viewport so segments can enter and leave at the edges.
+    const divisions = 8 * 2 ** Math.round(Math.log2(z));
+    const traceCells = (grid / divisions) ** 2;
+    const margin = (W * z) / divisions;
     // Each node covers a consecutive interval of the curve. Skip offscreen nodes
     // and fill single-function squares without visiting their individual cells.
-    function visit(u, v, ax, ay, bx, by, d, n) {
+    function visit(u, v, ax, ay, bx, by, d, n, trace) {
       const X = Math.round(ox + scale * (u + Math.min(0, ax + bx))),
         Y = Math.round(oy + scale * (v + Math.min(0, ay + by)));
       const R = Math.round(ox + scale * (u + Math.max(0, ax + bx))),
         B = Math.round(oy + scale * (v + Math.max(0, ay + by)));
-      if (X >= W || Y >= W || R <= 0 || B <= 0 || X === R || Y === B) return;
-      const first = (d + 0.5) * step,
-        last = (d + n - 0.5) * step;
-      while (sum[i + 1] <= first) i++;
-      if (sum[i + 1] > last || (R - X === 1 && B - Y === 1)) {
-        while (sum[i + 1] <= (d + n / 2) * step) i++;
-        for (let row = Math.max(0, Y); row < Math.min(W, B); row++) {
-          const a = row * W + Math.max(0, X),
-            b = row * W + Math.min(W, R);
-          if (b === a + 1) owner[a] = i;
-          else owner.fill(i, a, b);
+      if (trace) {
+        if (X >= W + margin || Y >= W + margin || R <= -margin || B <= -margin) return;
+        if (n === traceCells) {
+          points.push([(X + R) / 2, (Y + B) / 2, d, d + n]);
+          return;
         }
-        return;
+      } else {
+        if (X >= W || Y >= W || R <= 0 || B <= 0 || X === R || Y === B) return;
+        const first = (d + 0.5) * step,
+          last = (d + n - 0.5) * step;
+        while (sum[i + 1] <= first) i++;
+        if (sum[i + 1] > last || (R - X === 1 && B - Y === 1)) {
+          while (sum[i + 1] <= (d + n / 2) * step) i++;
+          for (let row = Math.max(0, Y); row < Math.min(W, B); row++) {
+            const a = row * W + Math.max(0, X),
+              b = row * W + Math.min(W, R);
+            if (b === a + 1) owner[a] = i;
+            else owner.fill(i, a, b);
+          }
+          return;
+        }
       }
       ax /= 2;
       ay /= 2;
       bx /= 2;
       by /= 2;
       n /= 4;
-      visit(u, v, bx, by, ax, ay, d, n);
-      visit(u + ax, v + ay, ax, ay, bx, by, d + n, n);
-      visit(u + ax + bx, v + ay + by, ax, ay, bx, by, d + 2 * n, n);
-      visit(u + ax + 2 * bx, v + ay + 2 * by, -bx, -by, -ax, -ay, d + 3 * n, n);
+      visit(u, v, bx, by, ax, ay, d, n, trace);
+      visit(u + ax, v + ay, ax, ay, bx, by, d + n, n, trace);
+      visit(u + ax + bx, v + ay + by, ax, ay, bx, by, d + 2 * n, n, trace);
+      visit(u + ax + 2 * bx, v + ay + 2 * by, -bx, -by, -ax, -ay, d + 3 * n, n, trace);
     }
-    visit(0, 0, 0, grid, grid, 0, 0, grid * grid);
+    visit(0, 0, 0, grid, grid, 0, 0, grid * grid, false);
+    paintOwners();
+    if (guide.checked) {
+      visit(0, 0, 0, grid, grid, 0, 0, grid * grid, true);
+      drawTrace(points, grid * grid);
+    }
+  }
+
+  function paintOwners() {
     for (let j = 0; j < owner.length; j++) {
       const k = owner[j];
       pixels[j] = palette[4 * known[k] + (k % 4)];
     }
     ctx.putImageData(im, 0, 0);
+  }
+
+  // Wrap the same cumulative function bytes at fixed intervals, like text.
+  function linear() {
+    const rows = 256, bytesPerRow = sum[N] / rows;
+    const first = Math.max(0, Math.floor((-y * rows) / z));
+    const last = Math.min(rows, Math.ceil(((1 - y) * rows) / z));
+    let i = 0;
+    for (let row = first; row < last; row++) {
+      const top = Math.max(0, Math.round(W * (y + (row * z) / rows)));
+      const bottom = Math.min(W, Math.round(W * (y + ((row + 1) * z) / rows)));
+      if (top >= bottom) continue;
+      for (let col = 0; col < W; col++) {
+        const offset = (row + ((col + 0.5) / W - x) / z) * bytesPerRow;
+        while (sum[i + 1] <= offset) i++;
+        owner[top * W + col] = i;
+      }
+      for (let line = top + 1; line < bottom; line++) {
+        owner.copyWithin(line * W, top * W, (top + 1) * W);
+      }
+    }
+    paintOwners();
     if (guide.checked) {
-      const pts = [];
-      function path(u, v, a, b, h, k, n) {
-        if (!n) {
-          pts.push([
-            (x + z * (u + (a + h) / 2)) * W,
-            (y + z * (v + (b + k) / 2)) * W,
-          ]);
-          return;
-        }
-        a /= 2;
-        b /= 2;
-        h /= 2;
-        k /= 2;
-        path(u, v, h, k, a, b, n - 1);
-        path(u + a, v + b, a, b, h, k, n - 1);
-        path(u + a + h, v + b + k, a, b, h, k, n - 1);
-        path(u + a + 2 * h, v + b + 2 * k, -h, -k, -a, -b, n - 1);
+      // Separate arrows so row wraps never draw a diagonal across the map.
+      const count = Math.min(5, last - first);
+      for (let line = 0; line < count; line++) {
+        const row = first + Math.floor(((line + 0.5) * (last - first)) / count);
+        const v = W * (y + ((row + 0.5) * z) / rows);
+        const points = Array.from({ length: 5 }, (_, k) => [
+          W * (0.1 + k * 0.2), Math.max(32, Math.min(W - 32, v)), k, k + 1,
+        ]);
+        drawTrace(points);
       }
-      path(0, 0, 0, 1, 1, 0, 3);
+    }
+  }
+
+  function drawTrace(points, total) {
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    // Never join across an offscreen stretch of the curve.
+    const arrows = [];
+    for (let k = 1; k < points.length; k++) {
+      const [a, b, , prevEnd] = points[k - 1],
+        [u, v, d] = points[k];
+      if (d !== prevEnd) continue;
+      ctx.moveTo(a, b);
+      ctx.lineTo(u, v);
+      arrows.push([(a + u) / 2, (b + v) / 2, Math.atan2(v - b, u - a)]);
+    }
+    ctx.lineWidth = 11;
+    ctx.strokeStyle = "#101722bb";
+    ctx.stroke();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#fff";
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    for (const [u, v, angle] of arrows) {
       ctx.save();
-      ctx.lineJoin = "round";
+      ctx.translate(u, v);
+      ctx.rotate(angle);
       ctx.beginPath();
-      for (const p of pts) ctx.lineTo(...p);
-      ctx.lineWidth = 11;
-      ctx.strokeStyle = "#101722bb";
-      ctx.stroke();
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = "#fff";
-      ctx.stroke();
-      ctx.fillStyle = "#fff";
-      for (let k = 1; k < pts.length; k++) {
-        const [a, b] = pts[k - 1],
-          [u, v] = pts[k];
-        ctx.save();
-        ctx.translate((a + u) / 2, (b + v) / 2);
-        ctx.rotate(Math.atan2(v - b, u - a));
-        ctx.beginPath();
-        ctx.moveTo(18, 0);
-        ctx.lineTo(-13, -12);
-        ctx.lineTo(-13, 12);
-        ctx.fill();
-        ctx.restore();
-      }
-      for (const [k, t] of [
-        [0, "Start"],
-        [63, "End"],
-      ]) {
-        const [u, v] = pts[k];
-        ctx.fillStyle = "#fff";
-        ctx.fillRect(u - 70, v - 31, 140, 62);
-        ctx.fillStyle = "#111827";
-        ctx.font = "bold 38px system-ui";
-        ctx.textAlign = "center";
-        ctx.fillText(t, u, v + 13);
-      }
+      ctx.moveTo(18, 0);
+      ctx.lineTo(-13, -12);
+      ctx.lineTo(-13, 12);
+      ctx.fill();
       ctx.restore();
     }
+    for (const [u, v, d, end] of points) {
+      if (!total || (d !== 0 && end !== total)) continue;
+      const t = d === 0 ? "Start" : "End";
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(u - 70, v - 31, 140, 62);
+      ctx.fillStyle = "#111827";
+      ctx.font = "bold 38px system-ui";
+      ctx.textAlign = "center";
+      ctx.fillText(t, u, v + 13);
+    }
+    ctx.restore();
   }
 
   function rebuild() {
     const mode = sort.selectedIndex;
-    guide.disabled = mode === 1;
     for (let k = 0; k < N; k++) sum[k + 1] = sum[k] + size[ids[k]];
-    if (mode) layout(0, N, 0, 0, 1, 1);
+    if (mode === 1) layout(0, N, 0, 0, 1, 1);
     resetView();
   }
   function draw() {
     frame = 0;
     if (!sort.selectedIndex) return hilbert();
+    if (sort.selectedIndex === 2) return linear();
     const W = c.width,
       S = W * z;
     ctx.fillStyle = "#101722";
@@ -298,6 +351,11 @@
         Math.round(u + w) - Math.round(u),
         Math.round(v + h) - Math.round(v),
       );
+    }
+    if (guide.checked) {
+      const points = [];
+      layout(0, N, x, y, z, z, points);
+      drawTrace(points, N);
     }
   }
   function refresh() {
@@ -325,11 +383,21 @@
     refresh();
   };
   c.onpointerdown = (e) => {
+    tip.hidden = true;
     drag = [e.clientX, e.clientY, x, y];
     c.setPointerCapture(e.pointerId);
   };
   c.onpointerup = c.onpointercancel = () => (drag = null);
   c.onpointerleave = () => (tip.hidden = true);
+  let hoveredRva;
+  window.addEventListener("blur", () => (tip.hidden = true));
+  window.addEventListener("keydown", (e) => {
+    if (tip.hidden || !e.ctrlKey || e.altKey || e.key.toLowerCase() !== "c") return;
+    if (!window.getSelection().isCollapsed) return;
+    e.preventDefault();
+    const text = e.shiftKey ? names[hoveredRva] : "0x" + hoveredRva.toString(16);
+    if (text && !e.repeat) navigator.clipboard.writeText(text);
+  });
   c.onpointermove = (e) => {
     const w = c.clientWidth;
     if (drag) {
@@ -341,7 +409,7 @@
     const u = (e.offsetX / w - x) / z,
       v = (e.offsetY / w - y) / z;
     let j = 0;
-    if (!sort.selectedIndex) {
+    if (sort.selectedIndex !== 1) {
       j =
         4 *
         owner[
@@ -362,6 +430,7 @@
     if (j < boxes.length) {
       const i = j / 4,
         a = addr[i];
+      hoveredRva = a;
       tip.textContent =
         (names[a] || "Unnamed") +
         (partial[a]
@@ -384,6 +453,6 @@
         (e.clientY + tip.offsetHeight + 18 > innerHeight
           ? e.clientY - tip.offsetHeight - 10
           : e.clientY + 14) + "px";
-    }
+    } else tip.hidden = true;
   };
 </script>

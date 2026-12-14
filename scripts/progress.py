@@ -233,8 +233,6 @@ def main():
 
 [![Hilbert map of function sizes in RVA order]({OUT.name}/progress.svg)]({URL})
 
-[Explore the interactive map]({URL}) · Hover for names and RVAs, scroll to zoom, drag to pan.
-
 <details><summary>Most named classes</summary>
 
 | Class | Functions |

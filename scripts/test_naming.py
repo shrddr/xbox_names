@@ -2,6 +2,8 @@ from naming import classify
 
 
 def test():
+    assert classify("RenderDrawableMode17_ctor") == (True, "numeric identifier")
+    assert classify("GpuSharedBindings_AddToLookupMap5DD0") == (True, "hex offset")
     partial = [
         "CPedECS_GetC1E_5007090",
         "g_WorldSys_E0122065",
@@ -13,11 +15,17 @@ def test():
         "MemoryAllocator_qE8",
         "CPedECS_VisitC0F",
         "RenderPass_FlushCopyQueue52F0",
+        "RenderRadar_Init_DB40",
+        "Example_0xABC",
+        "WorldSys_SceneStreaming_AddStep_BDFAFABB",
     ]
     full = [
         "store_dword_at_2c",
         "call_virtual_20_on_field_20",
         "HashSetU32_Assign",
+        "ScriptNative_VEHICLE_ADD_MOD_ITEM_TO_VEHICLE",
+        "ScriptNative_ENTITY_IS_ENTITY_DEAD",
+        "ScriptCommand_ENTITY_IS_ENTITY_DEAD",
         "Rpf9Archive_FindFileNext",
         "GpuVertexElementWriter_SetElementFloat4",
         "CityHash64_Mix128To64",
