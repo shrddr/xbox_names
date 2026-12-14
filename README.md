@@ -9,8 +9,6 @@
 
 [![Hilbert map of function sizes in RVA order](progress/progress.svg)](https://shrddr.github.io/xbox_names/)
 
-[Explore the interactive map](https://shrddr.github.io/xbox_names/) · Hover for names and RVAs, scroll to zoom, drag to pan.
-
 <details><summary>Most named classes</summary>
 
 | Class | Functions |
@@ -41,7 +39,8 @@ There must be just a single row per each RVA.
 RVAs are `0x{address - base:016x}`, for example, `0x140001234` with an image base of `0x140000000` is submitted as `0x0000000000001234`.
 
 Guessed names follow conventions:
-- class method: `ClassName_MethodName` (no namespace)
+- class method, or class static function: `ClassName_MethodName` (no namespace)
+- virtual function of unknown yet purpose: `{ClassName}_q{offset}`
 - multiuse/folded helper function (uses hex notation): `call_virtual_20`
 - static variable: `g_GlobalVar`
   
