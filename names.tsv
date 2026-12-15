@@ -1969,7 +1969,7 @@ rva	name
 0x0000000000cb6120	CPed_SetupMissionState
 0x0000000000cb6130	CVehicle_q398
 0x0000000000cb6140	CObject_q398
-0x0000000000cb6290	scriptId_From
+0x0000000000cb6290	scriptId_CopyFrom
 0x0000000000cb67a0	CDynamicEntity_q398
 0x0000000000cb6800	CDynamicEntity_PopTypeSet
 0x0000000000cb6f80	CVehicle_PopTypeSet
