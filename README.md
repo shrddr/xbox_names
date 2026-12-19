@@ -62,14 +62,16 @@ Use uppercase hexadecimal without `0x` for hashes and virtual slot offsets. Pad 
 
 Names matched by behavior to earlier games or hash-derived stay exact:
 
+- `fw`: Framework (`fwEntity`, `fwArchetype`, `fwAssetStore`)
 - `rmc`: Render Model Core (`rmcDrawable`)
 - `grm`: Graphics Model (`grmShaderGroup`, `grmLodGroup`, `grmGeometry`)
 - `grc`: Graphics Core (`grcTexture`, `grcVertexBuffer`)
-- `pg`: Paging (`pgBase`, `pgDictionary`)
+- `pg`: Paging (`pgBase`, `pgDictionary`, `pgStreamer`)
 - `ph`: Physics (`phBound`, `phInst`)
-- `cr`: Creature (`crSkeleton`, `crAnimation`)
+- `cr`: Creature (`crSkeleton`, `crPoseMatcher`)
 - `mv`: Motion Vector (`mvParameter`)
 - `cam`: Camera (`camCinematicDirector`, `camFollowCamera`)
+- `bg`: Breakable (`bgGlassPane`)
 
 ## Import the names
 
