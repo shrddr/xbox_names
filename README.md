@@ -62,16 +62,19 @@ Use uppercase hexadecimal without `0x` for hashes and virtual slot offsets. Pad 
 
 Names matched by behavior to earlier games or hash-derived stay exact:
 
-- `fw`: Framework (`fwEntity`, `fwArchetype`, `fwAssetStore`)
+- `fw`: Framework (`fwEntity`, `fwArchetype`, `fwAssetStore`, `fwSettingsData`)
 - `rmc`: Render Model Core (`rmcDrawable`)
 - `grm`: Graphics Model (`grmShaderGroup`, `grmLodGroup`, `grmGeometry`)
-- `grc`: Graphics Core (`grcTexture`, `grcVertexBuffer`)
+- `grc`: Graphics Core (`grcTexture`, `grcVertexBuffer`, `grcEffect`)
 - `pg`: Paging (`pgBase`, `pgDictionary`, `pgStreamer`)
 - `ph`: Physics (`phBound`, `phInst`)
 - `cr`: Creature (`crSkeleton`, `crPoseMatcher`)
 - `mv`: Motion Vector (`mvParameter`)
 - `cam`: Camera (`camCinematicDirector`, `camFollowCamera`)
-- `bg`: Breakable (`bgGlassPane`)
+- `bg`: Breakable (`bgGlassPane`, `bgTextureVarData`)
+- `scr`: Scripting (`scrThread`)
+
+Template instantiations are allowed (`SettingsItemSlider<int>`, `pgDictionary<grcTexture>`).
 
 ## Import the names
 
@@ -120,6 +123,10 @@ A pull request edits the tracked `names.tsv` in place. It keeps every existing r
 ## Which names to share
 
 An address with only a default placeholder such as `sub_140001234` or `def_140001234` has no place in the export. Only meaningful names are eligible.
+
+High quality submissions only, no guesses. Examples: 
+- when a type or function name is know to hash to a specific value, and two distinct strings do fit, you don't gamble on one being right and look for additional evidence.
+- When a ScriptCommand performs trivial work like `return (u8)a1 == 0` and has 61 callers, do not call it a ScriptCommand.
 
 ## Progress map
 
