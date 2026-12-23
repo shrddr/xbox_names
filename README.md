@@ -66,23 +66,25 @@ Names matched by behavior to earlier games or hash-derived stay exact:
 - `bg`: Breakable (`bgGlassPane`, `bgTextureVarData`)
 - `cam`: Camera (`camCinematicDirector`, `camFollowCamera`)
 - `cr`: Creature (`crSkeleton`, `crPoseMatcher`)
+  - `crmt`: Creature Motion
 - `dat`: Data resources (`datResource`, `datResourceMap`)
 - `fi`: File Interface (`fiDeviceMemory`, `fiDeviceTcpIp`)
 - `frag`: Fragment (`fragType`, `fragDrawable`, `fragJointData`)
 - `fw`: Framework (`fwEntity`, `fwArchetype`, `fwAssetStore`, `fwSettingsData`)
-  - `fwui`: UI (`fwuiStateBase`, `fwuiFlowBlock`)
+  - `fwui`: UI Core (`fwuiStateBase`, `fwuiPanel`, `fwuiFlowBlock`)
 - `grc`: Graphics Core (`grcTexture`, `grcVertexBuffer`, `grcEffect`)
 - `grm`: Graphics Model (`grmShaderGroup`, `grmLodGroup`, `grmGeometry`)
 - `mv`: Motion Vector (`mvParameter`)
 - `par`: Parser (`parStructure`, `parManager`, `parPsoFile`)
 - `pg`: Paging (`pgBase`, `pgDictionary`, `pgStreamer`)
 - `ph`: Physics (`phBound`, `phInst`)
-- `ptx`: Particle System / Core (`ptxEffectSpawner`, `ptxParticleRule`)
+- `ptx`: Particle System / Core (`ptxManager`, `ptxEffectSpawner`, `ptxParticleRule`)
   - `ptfx`: Particle Effects themselves (`ptfxScript`)
 - `rmc`: Render Model Core (`rmcDrawable`)
 - `scr`: Scripting (`scrThread`, `scrGuid`)
 - `spd`: Spatial data (`spdAABB`, `spdSphere`, `spdGrid2D`, `spdPlane`)
 - `str`: Streaming (`strPackfileManager`)
+- `ui`: UI, title specific (`uiScreen`, `uiBinding`, `uiShaderSwatch`)
 
 Template instantiations are allowed (`SettingsItemSlider<int>`, `pgDictionary<grcTexture>`).
 
