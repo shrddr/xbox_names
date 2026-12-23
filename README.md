@@ -67,7 +67,7 @@ Names matched by behavior to earlier games or hash-derived stay exact:
 - `cam`: Camera (`camCinematicDirector`, `camFollowCamera`)
 - `cr`: Creature (`crSkeleton`, `crPoseMatcher`)
   - `crmt`: Creature Motion
-- `dat`: Data resources (`datResource`, `datResourceMap`)
+- `dat`: Data, the low-level resource and serialization layer (`datResource`, `datResourceMap`)
 - `fi`: File Interface (`fiDeviceMemory`, `fiDeviceTcpIp`)
 - `frag`: Fragment (`fragType`, `fragDrawable`, `fragJointData`)
 - `fw`: Framework (`fwEntity`, `fwArchetype`, `fwAssetStore`, `fwSettingsData`)
