@@ -72,7 +72,7 @@ Names matched by behavior to earlier games or hash-derived stay exact:
 - `mv`: Motion Vector (`mvParameter`)
 - `cam`: Camera (`camCinematicDirector`, `camFollowCamera`)
 - `bg`: Breakable (`bgGlassPane`, `bgTextureVarData`)
-- `scr`: Scripting (`scrThread`)
+- `scr`: Scripting (`scrThread`, `scrGuid`)
 
 Template instantiations are allowed (`SettingsItemSlider<int>`, `pgDictionary<grcTexture>`).
 
@@ -120,20 +120,22 @@ A pull request edits the tracked `names.tsv` in place. It keeps every existing r
 4. **Keep only your proposals.** The diff can also contain rows you did not mean to change: names your tool picks differently for an alias, or rows missing because your database lacks them. Stage only the intended hunks with `git add -p names.tsv`, then discard the rest with `git restore names.tsv`. A removed row is never implied: to propose a deletion, stage it deliberately and explain it.
 5. **Open a pull request.** For each substantive change, give the RVA and a short reason, such as a relevant cross-reference or how the function uses the data. The maintainer verifies the proposals in their own database before merging.
 
+By submitting changes, you agree to license your contributions under [CC BY-SA 4.0](#license). Submit only material you have the right to share under those terms.
+
 ## Which names to share
 
 An address with only a default placeholder such as `sub_140001234` or `def_140001234` has no place in the export. Only meaningful names are eligible.
 
 High quality submissions only, no guesses. Examples: 
 - when a type or function name is know to hash to a specific value, and two distinct strings do fit, you don't gamble on one being right and look for additional evidence.
-- When a ScriptCommand performs trivial work like `return (u8)a1 == 0` and has 61 callers, do not call it a ScriptCommand.
+- When a ScriptCommand performs trivial work like `return (u8)a1 == 0` and has 61 callers, do not call it a ScriptCommand - it is a folded helper with no specific purpose (possibly 61 distinct purposes).
 
-## Progress map
+## License
 
-The [interactive map](https://shrddr.github.io/xbox_names/) orders functions by starting RVA along a Hilbert curve. Area represents the sum of each function's IDA chunk sizes. Turn on **Trace RVA** to follow the curve from the upper left to the upper right. Zoom in to see small functions.
+The [naming database](names.tsv) is available under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/) ([full license](LICENSE)).
 
-Green means fully named, yellow means partially named, and gray means unnamed. The [naming rules](scripts/naming.py) flag numeric placeholders such as unknown virtual slots and ECS identifiers. These are estimates. Adjust `OVERRIDES` for exceptions. Only exact function starts in `names.tsv` count toward coverage. Globals and unmatched code addresses are reported separately in [progress.json](progress/progress.json).
+You may reuse the licensed material commercially. When sharing it, credit the contributors, link to the license, and indicate any changes. Share adaptations under CC BY-SA 4.0 or a compatible license.
 
-Run `python scripts/progress.py` with Python 3.12 to rebuild the README, SVG, statistics, local `progress/classifications.tsv` review file and standalone `_site/index.html`. The **Progress map** workflow publishes only `_site` to GitHub Pages when map inputs change on `main`.
+For an unchanged copy, you can use the following credit.
 
-The compressed index stores hexadecimal RVA deltas and function sizes for the build identified above. To reproduce it, verify the input SHA-256 and image base in IDA, save the IDASQL JSON response for `SELECT addr, size FROM funcs` and run `python scripts/function_index.py sizes.json`. Update the build constants and expected count for a new snapshot. Keep the executable and raw export outside the repository.
+> [xbox_names](https://github.com/shrddr/xbox_names) by shrddr and [contributors](https://github.com/shrddr/xbox_names/graphs/contributors), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
