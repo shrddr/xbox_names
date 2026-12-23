@@ -62,17 +62,27 @@ Use uppercase hexadecimal without `0x` for hashes and virtual slot offsets. Pad 
 
 Names matched by behavior to earlier games or hash-derived stay exact:
 
+- `aud`: Audio (`audGrainPlayer`, `audGranularMix`)
+- `bg`: Breakable (`bgGlassPane`, `bgTextureVarData`)
+- `cam`: Camera (`camCinematicDirector`, `camFollowCamera`)
+- `cr`: Creature (`crSkeleton`, `crPoseMatcher`)
+- `dat`: Data resources (`datResource`, `datResourceMap`)
+- `fi`: File Interface (`fiDeviceMemory`, `fiDeviceTcpIp`)
+- `frag`: Fragment (`fragType`, `fragDrawable`, `fragJointData`)
 - `fw`: Framework (`fwEntity`, `fwArchetype`, `fwAssetStore`, `fwSettingsData`)
-- `rmc`: Render Model Core (`rmcDrawable`)
-- `grm`: Graphics Model (`grmShaderGroup`, `grmLodGroup`, `grmGeometry`)
+  - `fwui`: UI (`fwuiStateBase`, `fwuiFlowBlock`)
 - `grc`: Graphics Core (`grcTexture`, `grcVertexBuffer`, `grcEffect`)
+- `grm`: Graphics Model (`grmShaderGroup`, `grmLodGroup`, `grmGeometry`)
+- `mv`: Motion Vector (`mvParameter`)
+- `par`: Parser (`parStructure`, `parManager`, `parPsoFile`)
 - `pg`: Paging (`pgBase`, `pgDictionary`, `pgStreamer`)
 - `ph`: Physics (`phBound`, `phInst`)
-- `cr`: Creature (`crSkeleton`, `crPoseMatcher`)
-- `mv`: Motion Vector (`mvParameter`)
-- `cam`: Camera (`camCinematicDirector`, `camFollowCamera`)
-- `bg`: Breakable (`bgGlassPane`, `bgTextureVarData`)
+- `ptx`: Particle System / Core (`ptxEffectSpawner`, `ptxParticleRule`)
+  - `ptfx`: Particle Effects themselves (`ptfxScript`)
+- `rmc`: Render Model Core (`rmcDrawable`)
 - `scr`: Scripting (`scrThread`, `scrGuid`)
+- `spd`: Spatial data (`spdAABB`, `spdSphere`, `spdGrid2D`, `spdPlane`)
+- `str`: Streaming (`strPackfileManager`)
 
 Template instantiations are allowed (`SettingsItemSlider<int>`, `pgDictionary<grcTexture>`).
 
