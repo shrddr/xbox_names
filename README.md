@@ -72,7 +72,7 @@ Names matched by behavior to earlier games or hash-derived stay exact:
 - `frag`: Fragment (`fragType`, `fragDrawable`, `fragJointData`)
 - `fw`: Framework (`fwEntity`, `fwArchetype`, `fwAssetStore`, `fwSettingsData`)
   - `fwui`: UI Core (`fwuiStateBase`, `fwuiPanel`, `fwuiFlowBlock`)
-- `grc`: Graphics Core (`grcViewport`, `grcEffect`, `grcTexture`, `grcVertexBuffer`)
+- `grc`: Graphics Core (`grcSetup`, `grcViewport`, `grcEffect`, `grcTexture`, `grcVertexBuffer`)
 - `grm`: Graphics Model (`grmShaderGroup`, `grmLodGroup`, `grmGeometry`)
 - `mv`: Motion Vector (`mvParameter`)
 - `par`: Parser (`parStructure`, `parManager`, `parPsoFile`)
