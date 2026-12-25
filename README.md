@@ -62,11 +62,12 @@ Use uppercase hexadecimal without `0x` for hashes and virtual slot offsets. Pad 
 
 Names matched by behavior to earlier games or hash-derived stay exact:
 
+- `at`: A Template library (`atArray`, `atMap`, `atBinaryMap`, `atFixedArray`, `atBitSet`)
 - `aud`: Audio (`audGrainPlayer`, `audGranularMix`)
 - `bg`: Breakable (`bgGlassPane`, `bgTextureVarData`)
 - `cam`: Camera (`camCinematicDirector`, `camFollowCamera`)
-- `cr`: Creature (`crSkeleton`, `crPoseMatcher`)
-  - `crmt`: Creature Motion
+- `cr`: Creature (`crBehavior`, `crSkeleton`, `crPoseMatcher`, `crJointLimit`)
+  - `crmt`: Creature Motion (`crmtNodeIk`, `crmtNodeBlend`)
 - `dat`: Data, the low-level resource and serialization layer (`datResource`, `datResourceMap`)
 - `fi`: File Interface (`fiDeviceMemory`, `fiDeviceTcpIp`)
 - `frag`: Fragment (`fragType`, `fragDrawable`, `fragJointData`)
@@ -136,10 +137,11 @@ By submitting changes, you agree to license your contributions under [CC BY-SA 4
 
 ## Which names to share
 
-An address with only a default placeholder such as `sub_140001234` or `def_140001234` has no place in the export. Only meaningful names are eligible.
+An address with only a default placeholder such as `sub_140001234` or `def_140001234` has no place in the repo. Only meaningful names are eligible.
 
 High quality submissions only, no guesses. Examples: 
-- when a type or function name is know to hash to a specific value, and two distinct strings do fit, you don't gamble on one being right and look for additional evidence.
+- Do not pull in the names blindly from other projects, perform due diligence on whether the function is actually doing what they claim.
+- When a type or function name is known to hash to a specific value, and two distinct strings do fit, you don't gamble on one being right and look for additional evidence (at least, does one make significantly more sense than the other).
 - When a ScriptCommand performs trivial work like `return (u8)a1 == 0` and has 61 callers, do not call it a ScriptCommand - it is a folded helper with no specific purpose (possibly 61 distinct purposes).
 
 ## License
