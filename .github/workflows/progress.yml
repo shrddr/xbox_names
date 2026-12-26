@@ -6,11 +6,11 @@ on:
     paths:
       - names.tsv
       - progress/functions.gz
-      - scripts/progress.py
-      - scripts/progress.html
-      - scripts/naming.py
+      - progress/progress.py
+      - progress/progress.html
+      - progress/naming.py
       - scripts/names_tsv.py
-      - scripts/test_naming.py
+      - progress/test_naming.py
       - .github/workflows/progress.yml
   workflow_dispatch:
 
@@ -33,8 +33,8 @@ jobs:
           python-version: "3.12"
       - name: Test naming rules and build both maps
         run: |
-          python scripts/test_naming.py
-          python scripts/progress.py
+          python progress/test_naming.py
+          python progress/progress.py
       - name: Commit when it changed
         run: |
           git add README.md progress/progress.json progress/progress.svg

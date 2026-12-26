@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[1] / "progress/functions.gz"
+OUT = Path(__file__).resolve().parent / "functions.gz"
 SHA256 = "e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993"
 BASE = 0x140000000
 TEXT = (0x1000, 0x5F40A00)
@@ -36,5 +36,5 @@ def main(source):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        raise SystemExit("usage: python scripts/function_index.py sizes.json")
+        raise SystemExit("usage: python progress/function_index.py sizes.json")
     main(sys.argv[1])
