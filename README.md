@@ -89,7 +89,9 @@ Names matched by behavior to earlier games or hash-derived stay exact:
 
 Template instantiations are allowed (`SettingsItemSlider<int>`, `pgDictionary<grcTexture>`).
 
-## Import the names
+## Usage
+
+### Import the tsv
 
 Run the importer from `scripts/`. It reads `names.tsv` from the repository root.
 
@@ -101,7 +103,7 @@ Run the importer from `scripts/`. It reads `names.tsv` from the repository root.
 
 The importers validate the TSV before editing the database. They add missing names, replace default placeholders, and report conflicting names, unmapped addresses, and names rejected by the tool. A missing row has no effect. To apply reviewed renames over existing names, copy `scripts/` into a scratch directory, enable `OVERWRITE_EXISTING` in the copied importer, and put a `names.tsv` with only the intended renames next to `scripts/`. Save the database after reviewing the import summary.
 
-## Export from your tool
+### Export back to tsv
 
 Run the exporter from `scripts/`. It writes or replaces `names.tsv` in the repository root and prints the row count and image base.
 
@@ -113,7 +115,7 @@ Run the exporter from `scripts/`. It writes or replaces `names.tsv` in the repos
 
 All exporters skip the names in `scripts/excluded_names.txt` at any address. The file is UTF-8 with one exact, case-sensitive name per line. Use it for loader names that vary between tools.
 
-### Ghidra script directory
+#### Ghidra script directory
 
 1. Open the program in Ghidra's **CodeBrowser**, then open **Window → Script Manager**.
 2. Click **Manage Script Directories**, the toolbar button with a bulleted list icon. This opens the **Bundle Manager**.
@@ -122,6 +124,16 @@ All exporters skip the names in `scripts/excluded_names.txt` at any address. The
 5. In the filter field, type `to_ghidra` to import or `from_ghidra` to export. Double-click the matching row to run the script and check the Console for its summary.
 
 Keep both Java files in `scripts/` because the importer uses code from the exporter. Both scripts resolve `names.tsv` one directory above `scripts/`. The exporter reads `scripts/excluded_names.txt`.
+
+### Import/export times
+
+Measured at 30%
+
+| Platform | Import | Export |
+| --- | ---: | ---: |
+| IDA 9.5 | 22.3 s | 4.5 s |
+| Ghidra 12.2 | 7.6 s | 2.0 s |
+| Binary Ninja 6.0 | 7.6 s | 7.8 s |
 
 ## Collaborate through pull requests
 
@@ -137,11 +149,12 @@ By submitting changes, you agree to license your contributions under [CC BY-SA 4
 
 ## Which names to share
 
-An address with only a default placeholder such as `sub_140001234` or `def_140001234` has no place in the repo. Only meaningful names are eligible.
+An address with only a default placeholder such as `sub_140001234` or `def_140001234` has no place in the repo. Only meaningful names are eligible. No need to commit the `j_` thunks - IDA and Ghidra mark them automatically; Binja doesn't, but its import script covers that.
 
-High quality submissions only, no guesses. Examples: 
+High quality submissions only, no guesses.
 - Do not pull in the names blindly from other projects, perform due diligence on whether the function is actually doing what they claim.
-- When a type or function name is known to hash to a specific value, and two distinct strings do fit, you don't gamble on one being right and look for additional evidence (at least, does one make significantly more sense than the other).
+- When a type or function name is known to hash to a specific value, and two distinct strings do fit, you don't gamble on one being right and look for additional evidence (at least, does one make significantly more sense than the other in the context).
+- Do not submit `j_<target>` for a function that only jumps to a named target. IDA and Ghidra derive such names, and the Binary Ninja importer generates them when run after analysis (set `NAME_JUMP_THUNKS = False` to turn this off). The exporters skip them.
 - When a ScriptCommand performs trivial work like `return (u8)a1 == 0` and has 61 callers, do not call it a ScriptCommand - it is a folded helper with no specific purpose (possibly 61 distinct purposes).
 
 ## License

@@ -2,6 +2,7 @@
 //@category Symbol
 
 import java.io.BufferedWriter;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,10 +14,12 @@ import java.util.TreeMap;
 
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.Address;
+import ghidra.program.model.address.AddressOutOfBoundsException;
 import ghidra.program.model.data.StringDataInstance;
 import ghidra.program.model.listing.Function;
 import ghidra.program.model.listing.Listing;
 import ghidra.program.model.mem.Memory;
+import ghidra.program.model.mem.MemoryAccessException;
 import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.symbol.SourceType;
 import ghidra.program.model.symbol.Symbol;
@@ -40,18 +43,31 @@ public class from_ghidra extends GhidraScript {
         Memory memory = currentProgram.getMemory();
         Map<Long, String> names = new TreeMap<>(Long::compareUnsigned);
 
+        Map<BigInteger, String> shared = Files.exists(output) ? to_ghidra.readNames(output, monitor) : Map.of();
         SymbolIterator symbols = currentProgram.getSymbolTable()
             .getPrimarySymbolIterator(memory, true);
         while (symbols.hasNext()) {
             checkCancellation(monitor);
             Symbol symbol = symbols.next();
-            if (symbol.getParentNamespace() instanceof Function || isDefaultName(symbol, listing)) {
+            if (symbol.getParentNamespace() instanceof Function) {
                 continue;
             }
             Address address = symbol.getAddress();
             String name = symbol.getName();
-            if (!excluded.contains(name) && inImage(address, base, memory)) {
-                names.put(address.subtract(base), name);
+            if (!inImage(address, base, memory)) {
+                continue;
+            }
+            long rva = address.subtract(base);
+            String original = shared.get(BigInteger.valueOf(rva));
+            // Preserve a matching shared default or template spelling only while the label still agrees.
+            if (original != null && name.equals(to_ghidra.symbolName(original))) {
+                name = original;
+            }
+            else if (isDefaultName(symbol, listing)) {
+                continue;
+            }
+            if (!excluded.contains(name)) {
+                names.put(rva, name);
             }
         }
 
@@ -89,8 +105,32 @@ public class from_ghidra extends GhidraScript {
         if (symbol.getName().matches("unknown_libname_[0-9]+")) {
             return true;
         }
+        if (isThunkName(symbol)) {
+            return true;
+        }
         return source == SourceType.DEFAULT || (source == SourceType.ANALYSIS &&
             StringDataInstance.isString(listing.getDefinedDataAt(symbol.getAddress())));
+    }
+
+    // Whether the symbol is j_<target> on a direct jump to that target. Ghidra shows the target's name there.
+    static boolean isThunkName(Symbol symbol) {
+        String name = symbol.getName();
+        if (!name.startsWith("j_")) {
+            return false;
+        }
+        Memory memory = symbol.getProgram().getMemory();
+        try {
+            Address address = symbol.getAddress();
+            if ((memory.getByte(address) & 0xff) != 0xe9) {
+                return false;
+            }
+            Address target = address.add(5L + memory.getInt(address.add(1)));
+            Symbol current = symbol.getProgram().getSymbolTable().getPrimarySymbol(target);
+            return current != null && name.equals("j_" + current.getName());
+        }
+        catch (MemoryAccessException | AddressOutOfBoundsException error) {
+            return false;
+        }
     }
 
     static boolean inImage(Address address, Address base, Memory memory) {
@@ -98,6 +138,8 @@ public class from_ghidra extends GhidraScript {
             return false;
         }
         MemoryBlock block = memory.getBlock(address);
-        return block != null && block.isLoaded() && !MemoryBlock.EXTERNAL_BLOCK_NAME.equals(block.getName());
+        // Windows analysis adds the thread environment block, with a label on every field, as "tdb".
+        return block != null && block.isLoaded() && !MemoryBlock.EXTERNAL_BLOCK_NAME.equals(block.getName())
+            && !"tdb".equals(block.getName());
     }
 }

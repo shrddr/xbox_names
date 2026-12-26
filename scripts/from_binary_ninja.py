@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from runpy import run_path
 from tempfile import NamedTemporaryFile
 
 from binaryninja.enums import SymbolBinding, SymbolType
@@ -15,12 +16,26 @@ LOADER_STRUCTURE = re.compile(
     r"|exception_directory_entries|(?:delay_)?import_directory_entries|reloc"
     r"|(?:delay_)?export_name(?:_ptr_table)?|(?:delay_)?import_(?:dll_name|lookup_table|name))"
     r"(?:[_(].*)?"
-    r"|__pe_.+_export_(?:address|name_pointer|ordinal)_table|_TLS_Entry_[0-9a-fA-F]+", re.DOTALL)
+    r"|__pe_.+_export_(?:(?:address|name_pointer|ordinal)_table|dll_name)|_TLS_Entry_[0-9a-fA-F]+", re.DOTALL)
+
+
+def is_thunk_name(view, symbol):
+    """Whether the symbol is j_<target> on a direct jump to that target, even as a user name."""
+    if not symbol.raw_name.startswith("j_"):
+        return False
+    code = view.read(symbol.address, 5)
+    if len(code) != 5 or code[0] != 0xE9:
+        return False
+    target = symbol.address + 5 + int.from_bytes(code[1:], "little", signed=True)
+    current = view.get_symbol_at(target) if view.get_segment_at(target) is not None else None
+    return current is not None and symbol.raw_name == "j_" + current.raw_name
 
 
 def is_default_symbol(view, symbol):
     # IDA's placeholder for an unidentified library function, possibly imported from names.tsv.
     if re.fullmatch(r"unknown_libname_[0-9]+", symbol.raw_name):
+        return True
+    if is_thunk_name(view, symbol):
         return True
     if not symbol.auto:
         return False
@@ -67,6 +82,7 @@ def export_binary_ninja_names(view):
     }
     candidates = {}
     user_names = {}
+    baseline = run_path(str(directory / "names_tsv.py"))["read_names"](output) if output.exists() else {}
     import_slots = set()
     for symbol in view.get_symbols():
         if symbol.type == SymbolType.ImportAddressSymbol:
@@ -95,9 +111,8 @@ def export_binary_ninja_names(view):
             for address, names in sorted(candidates.items()):
                 if view.get_segment_at(address) is None:
                     continue
-                # Every tool names import address table entries from the import table,
-                # and IDA and Ghidra do not export them.
-                if address in import_slots:
+                # Keep shared IAT aliases without adding loader-generated names.
+                if address in import_slots and baseline.get(address - base) not in names:
                     continue
                 # A user name wins over an automatic one at the same address, such as
                 # a reviewed name on an import stub that keeps its import symbol.

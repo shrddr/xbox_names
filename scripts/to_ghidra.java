@@ -34,7 +34,7 @@ public class to_ghidra extends GhidraScript {
         }
         Path directory = Path.of(getSourceFile().getAbsolutePath()).toRealPath().getParent();
         Path input = directory.resolveSibling("names.tsv");
-        Map<BigInteger, String> names = readNames(input);
+        Map<BigInteger, String> names = readNames(input, monitor);
         Address base = currentProgram.getImageBase();
         Memory memory = currentProgram.getMemory();
         Listing listing = currentProgram.getListing();
@@ -60,7 +60,7 @@ public class to_ghidra extends GhidraScript {
                 skipped++;
                 continue;
             }
-            String name = row.getValue();
+            String name = symbolName(row.getValue());
             Symbol current = symbols.getPrimarySymbol(address);
             boolean local = current != null && current.getParentNamespace() instanceof Function;
             if (current != null && !local && current.getName().equals(name)) {
@@ -94,7 +94,12 @@ public class to_ghidra extends GhidraScript {
             " skipped (image base " + base + ")");
     }
 
-    private Map<BigInteger, String> readNames(Path input) throws Exception {
+    // Ghidra rejects spaces in C++ template argument lists.
+    static String symbolName(String name) {
+        return name.replace(", ", ",");
+    }
+
+    static Map<BigInteger, String> readNames(Path input, ghidra.util.task.TaskMonitor monitor) throws Exception {
         Map<BigInteger, String> names = new LinkedHashMap<>();
         try (BufferedReader tsv = Files.newBufferedReader(input, StandardCharsets.UTF_8)) {
             String header = tsv.readLine();
@@ -120,7 +125,7 @@ public class to_ghidra extends GhidraScript {
         return names;
     }
 
-    private String decodeName(String field, String location) throws IOException {
+    private static String decodeName(String field, String location) throws IOException {
         if (field.isEmpty() || field.indexOf('\0') >= 0) {
             throw new IOException(location + ": expected a nonempty name without NUL bytes");
         }

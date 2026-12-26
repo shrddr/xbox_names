@@ -19,3 +19,6 @@ malloc
 free
 _stricmp
 XMemAllocDefault
+debug_type_pogo
+debugInfoType
+PDBFileName
