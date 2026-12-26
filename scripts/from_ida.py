@@ -2,7 +2,6 @@
 
 import re
 from pathlib import Path
-from runpy import run_path
 from tempfile import NamedTemporaryFile
 
 import ida_auto
@@ -78,7 +77,6 @@ def export_ida_names():
     output = directory.parent / "names.tsv"
     excluded = set((directory / "excluded_names.txt").read_text(encoding="utf-8").splitlines())
     base = ida_nalt.get_imagebase()
-    baseline = run_path(str(directory / "names_tsv.py"))["read_names"](output) if output.exists() else {}
     names = dict(idautils.Names())
     # A non-default function name can be hidden from IDA's name list.
     for address in idautils.Functions():
@@ -97,9 +95,8 @@ def export_ida_names():
                     continue
                 if is_default_name(address, name):
                     continue
-                if ida_segment.get_segm_num(address) < 0:
-                    continue
-                if ida_segment.is_spec_ea(address) and baseline.get(address - base) != name:
+                # Every tool names import slots from the import table, so they are not shared.
+                if ida_segment.get_segm_num(address) < 0 or ida_segment.is_spec_ea(address):
                     continue
                 name = (name.replace("\\", "\\\\").replace("\t", "\\t")
                         .replace("\r", "\\r").replace("\n", "\\n"))

@@ -2,7 +2,6 @@
 
 import re
 from pathlib import Path
-from runpy import run_path
 from tempfile import NamedTemporaryFile
 
 from binaryninja.enums import SymbolBinding, SymbolType
@@ -82,7 +81,6 @@ def export_binary_ninja_names(view):
     }
     candidates = {}
     user_names = {}
-    baseline = run_path(str(directory / "names_tsv.py"))["read_names"](output) if output.exists() else {}
     import_slots = set()
     for symbol in view.get_symbols():
         if symbol.type == SymbolType.ImportAddressSymbol:
@@ -111,8 +109,8 @@ def export_binary_ninja_names(view):
             for address, names in sorted(candidates.items()):
                 if view.get_segment_at(address) is None:
                     continue
-                # Keep shared IAT aliases without adding loader-generated names.
-                if address in import_slots and baseline.get(address - base) not in names:
+                # Every tool names import slots from the import table, so they are not shared.
+                if address in import_slots:
                     continue
                 # A user name wins over an automatic one at the same address, such as
                 # a reviewed name on an import stub that keeps its import symbol.

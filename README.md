@@ -149,7 +149,10 @@ By submitting changes, you agree to license your contributions under [CC BY-SA 4
 
 ## Which names to share
 
-An address with only a default placeholder such as `sub_140001234` or `def_140001234` has no place in the repo. Only meaningful names are eligible. No need to commit the `j_` thunks - IDA and Ghidra mark them automatically; Binja doesn't, but its import script covers that.
+Only meaningful names are eligible. 
+- An address with only a default placeholder such as `sub_140001234` or `def_140001234` has no place in the repo. 
+- No need to commit the `j_` thunks - IDA and Ghidra mark them automatically; Binja doesn't, but its import script covers that. 
+- `__imp_` names for import address table slots are also redundant - every tool knows how to discover those.
 
 High quality submissions only, no guesses.
 - Do not pull in the names blindly from other projects, perform due diligence on whether the function is actually doing what they claim.

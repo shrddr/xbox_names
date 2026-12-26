@@ -52,19 +52,15 @@ def import_ida_names():
     undo_attempted = False
     for rva, name in names.items():
         address = base + rva
-        imported = slots.get(address)
-        verified = imported is not None and name == "__imp_" + imported
         if (address >= ida_idaapi.BADADDR or ida_segment.get_segm_num(address) < 0
-                or (ida_segment.is_spec_ea(address) and not verified)):
+                or ida_segment.is_spec_ea(address)):
             print(f"Skipped RVA 0x{rva:x}: outside the mapped image")
         else:
             current = ida_name.get_name(address)
             if current == name:
                 unchanged += 1
                 continue
-            # IDA may use the bare import name when there is no separate thunk.
-            if (current and not OVERWRITE_EXISTING and not (verified and current == imported)
-                    and not is_default_name(address, current)):
+            if current and not OVERWRITE_EXISTING and not is_default_name(address, current):
                 print(f"Skipped RVA 0x{rva:x}: existing name {current!r}, requested {name!r}")
             else:
                 if not undo_attempted:

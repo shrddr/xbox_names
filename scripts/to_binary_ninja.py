@@ -35,8 +35,6 @@ def apply_name(view, address, name, current):
     if current is None:
         kind = SymbolType.FunctionSymbol if view.get_functions_at(address) else SymbolType.DataSymbol
         new_symbol = Symbol(kind, address, name)
-    elif current.type == SymbolType.ImportAddressSymbol:
-        new_symbol = Symbol(SymbolType.DataSymbol, address, name, binding=current.binding, ordinal=current.ordinal)
     elif current.type == SymbolType.ImportedFunctionSymbol:
         # At an import stub, Binary Ninja shows the symbol with the lowest type value,
         # so a second ImportedFunctionSymbol never replaces the import's own name.

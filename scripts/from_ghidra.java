@@ -2,7 +2,6 @@
 //@category Symbol
 
 import java.io.BufferedWriter;
-import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,7 +42,6 @@ public class from_ghidra extends GhidraScript {
         Memory memory = currentProgram.getMemory();
         Map<Long, String> names = new TreeMap<>(Long::compareUnsigned);
 
-        Map<BigInteger, String> shared = Files.exists(output) ? to_ghidra.readNames(output, monitor) : Map.of();
         SymbolIterator symbols = currentProgram.getSymbolTable()
             .getPrimarySymbolIterator(memory, true);
         while (symbols.hasNext()) {
@@ -57,17 +55,16 @@ public class from_ghidra extends GhidraScript {
             if (!inImage(address, base, memory)) {
                 continue;
             }
-            long rva = address.subtract(base);
-            String original = shared.get(BigInteger.valueOf(rva));
-            // Preserve a matching shared default or template spelling only while the label still agrees.
-            if (original != null && name.equals(to_ghidra.symbolName(original))) {
-                name = original;
+            String imported = importStubName(symbol);
+            if (imported != null) {
+                name = imported;
             }
-            else if (isDefaultName(symbol, listing)) {
+            // Every tool names import slots from the import table, so they are not shared.
+            else if (isDefaultName(symbol, listing) || name.startsWith("__imp_")) {
                 continue;
             }
             if (!excluded.contains(name)) {
-                names.put(rva, name);
+                names.put(address.subtract(base), to_ghidra.sharedName(name));
             }
         }
 
@@ -110,6 +107,20 @@ public class from_ghidra extends GhidraScript {
         }
         return source == SourceType.DEFAULT || (source == SourceType.ANALYSIS &&
             StringDataInstance.isString(listing.getDefinedDataAt(symbol.getAddress())));
+    }
+
+    // The import table's name for an unrenamed import stub. Ghidra shows a derived, possibly demangled name.
+    static String importStubName(Symbol symbol) {
+        if (symbol.getSource() != SourceType.DEFAULT || !(symbol.getObject() instanceof Function function)) {
+            return null;
+        }
+        Function target = function.getThunkedFunction(false);
+        if (target == null || !target.isExternal()) {
+            return null;
+        }
+        String original = target.getExternalLocation().getOriginalImportedName();
+        // Imports by ordinal have no name of their own, but Ghidra resolves many of them.
+        return original != null && !original.startsWith("Ordinal_") ? original : target.getName();
     }
 
     // Whether the symbol is j_<target> on a direct jump to that target. Ghidra shows the target's name there.

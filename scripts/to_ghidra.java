@@ -99,6 +99,11 @@ public class to_ghidra extends GhidraScript {
         return name.replace(", ", ",");
     }
 
+    // The shared list writes a space after each comma, which Ghidra cannot store.
+    static String sharedName(String name) {
+        return name.replaceAll(",(?=\\S)", ", ");
+    }
+
     static Map<BigInteger, String> readNames(Path input, ghidra.util.task.TaskMonitor monitor) throws Exception {
         Map<BigInteger, String> names = new LinkedHashMap<>();
         try (BufferedReader tsv = Files.newBufferedReader(input, StandardCharsets.UTF_8)) {
