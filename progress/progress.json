@@ -3,14 +3,14 @@
     "sha256": "e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993"
   },
   "functions": 436336,
-  "named": 133328,
-  "percent": 30.556,
-  "fully_named": 132191,
-  "partially_named": 1137,
+  "named": 133936,
+  "percent": 30.696,
+  "fully_named": 132748,
+  "partially_named": 1188,
   "function_bytes": 96661137,
-  "fully_named_bytes": 19310974,
-  "partially_named_bytes": 480882,
-  "named_data": 39416,
+  "fully_named_bytes": 19470216,
+  "partially_named_bytes": 484641,
+  "named_data": 39472,
   "unmatched_code": 1689,
   "classes": {
     "ScriptNative": 4412,
@@ -25,8 +25,8 @@
     "AICondition": 646,
     "WeaponData": 479,
     "System": 450,
-    "CPed": 437,
+    "CPed": 439,
     "Combat": 400,
-    "DynamicMapScene": 344
+    "CPedECS": 348
   }
 }
