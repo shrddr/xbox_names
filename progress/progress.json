@@ -10,7 +10,7 @@
   "function_bytes": 96661137,
   "fully_named_bytes": 19310974,
   "partially_named_bytes": 480882,
-  "named_data": 39477,
+  "named_data": 39416,
   "unmatched_code": 1689,
   "classes": {
     "ScriptNative": 4412,
