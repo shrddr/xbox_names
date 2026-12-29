@@ -13,21 +13,21 @@
 
 | Class | Functions |
 | --- | --- |
-| `ScriptNative` | 4482 |
-| `ScriptCommand` | 4325 |
-| `Camera` | 2881 |
-| `Modular` | 2821 |
-| `MDT` | 1393 |
 | `WorldSysStep` | 1259 |
-| `Loco` | 996 |
-| `TransportMotionHelpers` | 926 |
-| `GameShape` | 701 |
-| `AICondition` | 646 |
-| `WeaponData` | 479 |
 | `System` | 453 |
 | `CPed` | 453 |
-| `Combat` | 400 |
 | `CPedECS` | 349 |
+| `GlobalECS` | 331 |
+| `ptxu` | 294 |
+| `CVehicle` | 276 |
+| `CEntity` | 271 |
+| `RenderDevice` | 254 |
+| `GpuTextureStreaming` | 246 |
+| `BM` | 245 |
+| `RenderSharedBindings` | 227 |
+| `RenderVfxProjDecal` | 216 |
+| `GpuGraphicsContext` | 215 |
+| `Metric` | 213 |
 
 </details>
 <!-- progress:end -->

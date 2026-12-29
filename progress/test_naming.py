@@ -1,7 +1,15 @@
 from naming import classify
+from progress import prefix
 
 
 def test():
+    assert prefix("ScriptNative_ENTITY_IS_ENTITY_DEAD") is None
+    assert prefix("ScriptCommand_MISC__GET_ENTITY_FROM_ITEM") is None
+    assert prefix("call_virtual_20") is None
+    assert prefix("Camera_Update") == "Camera"
+    assert prefix("Camera__Lens_Update") == "Camera__Lens"
+    assert prefix("Camera__Lens__Metadata_GetStructure") == "Camera__Lens__Metadata"
+    assert prefix("Camera__Lens__Metadata_Build_1234") == "Camera__Lens__Metadata"
     assert classify("RenderDrawableMode17_ctor") == (True, "numeric identifier")
     assert classify("GpuSharedBindings_AddToLookupMap5DD0") == (True, "hex offset")
     partial = [
