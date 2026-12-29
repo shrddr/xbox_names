@@ -41,6 +41,14 @@
     padding: 5px 8px;
     border-radius: 6px;
   }
+  #map { position: relative; }
+  #highlight {
+    position: absolute;
+    inset: 0;
+    opacity: 0.5;
+    background: transparent;
+    pointer-events: none;
+  }
   canvas {
     display: block;
     width: 100%;
@@ -58,6 +66,8 @@
   }
   output {
     position: fixed;
+    top: 0;
+    left: 0;
     pointer-events: none;
     background: #091320f5;
     color: white;
@@ -98,7 +108,10 @@
   </div>
 </header>
 <small id="range" hidden></small>
-<canvas aria-label="RVA map sized by function bytes"></canvas>
+<div id="map">
+  <canvas aria-label="RVA map sized by function bytes"></canvas>
+  <canvas id="highlight" aria-hidden="true"></canvas>
+</div>
 <footer>
   <span>LEGEND</span>
   <span>Ctrl+C copies RVA · Ctrl+Shift+C copies name · Scroll to zoom · Drag to pan</span>
@@ -115,10 +128,19 @@
   const ids = Uint32Array.from({ length: N }, (_, i) => i),
     sum = new Float64Array(N + 1),
     boxes = new Float64Array(N * 4);
+  const classPattern = new RegExp("^" + CLASS_PATTERN);
+  const excluded = new Set(NON_CLASSES);
+  const classes = new Map(), membership = new Array(N);
   for (let i = 0, a = 0; i < N; i++) {
     addr[i] = a += data[2 * i];
     size[i] = data[2 * i + 1];
     known[i] = partial[a] ? 2 : names[a] ? 1 : 0;
+    if (!known[i]) continue;
+    const key = classPattern.exec(names[a])?.[1];
+    if (!key || excluded.has(key.split("__", 1)[0])) continue;
+    if (!classes.has(key)) classes.set(key, { key, count: 0, rects: [] });
+    membership[i] = classes.get(key);
+    membership[i].count++;
   }
   const c = document.querySelector("canvas"),
     ctx = c.getContext("2d"),
@@ -177,6 +199,28 @@
     pixels = new Uint32Array(im.data.buffer),
     owner = new Uint32Array(W * W);
   const colors = COLOR_ARRAY;
+  const highlightColors = ["#1245bd", "#3570ed", "#082b9c", "#2059d7"];
+  const overlay = document.querySelector("#highlight");
+  overlay.width = overlay.height = W;
+  const ink = overlay.getContext("2d");
+  let activeClass, hoveredRva, hoverFrame = 0, pointer;
+  // Record visible rectangles during layout. Hover only touches one class.
+  function record(i, left, top, width, height) {
+    const group = membership[i];
+    if (group && group.count > 1) group.rects.push(left, top, width, height, i % 4);
+  }
+  function highlight(group) {
+    if (group?.count === 1) group = undefined;
+    if (group === activeClass) return;
+    activeClass = group;
+    ink.clearRect(0, 0, W, W);
+    if (!group) return;
+    const r = group.rects;
+    for (let j = 0; j < r.length; j += 5) {
+      if (!j || r[j + 4] !== r[j - 1]) ink.fillStyle = highlightColors[r[j + 4]];
+      ink.fillRect(r[j], r[j + 1], r[j + 2], r[j + 3]);
+    }
+  }
   const palette = colors
     .map((c) => c.slice(1))
     .map((h) =>
@@ -215,6 +259,7 @@
         while (sum[i + 1] <= first) i++;
         if (sum[i + 1] > last || (R - X === 1 && B - Y === 1)) {
           while (sum[i + 1] <= (d + n / 2) * step) i++;
+          record(i, X, Y, R - X, B - Y);
           for (let row = Math.max(0, Y); row < Math.min(W, B); row++) {
             const a = row * W + Math.max(0, X),
               b = row * W + Math.min(W, R);
@@ -285,6 +330,12 @@
         owner[top * W + col] = i;
         pixels[top * W + col] = palette[4 * known[i] + (i % 4)];
       }
+      for (let left = 0, right; left < W; left = right) {
+        const k = owner[top * W + left];
+        right = left + 1;
+        while (right < W && owner[top * W + right] === k) right++;
+        record(k, left, top, right - left, bottom - top);
+      }
       for (let line = top + 1; line < bottom; line++) {
         owner.copyWithin(line * W, top * W, (top + 1) * W);
         pixels.copyWithin(line * W, top * W, (top + 1) * W);
@@ -354,13 +405,11 @@
   }
   function draw() {
     frame = 0;
+    for (const group of classes.values()) group.rects.length = 0;
     if (!sort.selectedIndex) return hilbert();
     if (sort.selectedIndex === 2) return linear();
     const W = c.width,
       S = W * z;
-    ctx.fillStyle = "#101722";
-    ctx.fillRect(0, 0, W, W);
-
     for (let i = 0; i < N; i++) {
       const j = 4 * i,
         u = boxes[j] * S + x * W,
@@ -369,14 +418,14 @@
         h = boxes[j + 3] * S;
       if (u > W || v > W || u + w < 0 || v + h < 0) continue;
 
-      ctx.fillStyle = colors[known[i] * 4 + (i % 4)];
-      ctx.fillRect(
-        Math.round(u),
-        Math.round(v),
-        Math.round(u + w) - Math.round(u),
-        Math.round(v + h) - Math.round(v),
-      );
+      const left = Math.max(0, Math.round(u)), right = Math.min(W, Math.round(u + w));
+      const top = Math.max(0, Math.round(v)), bottom = Math.min(W, Math.round(v + h));
+      if (left >= right || top >= bottom) continue;
+      record(i, left, top, right - left, bottom - top);
+      for (let row = top; row < bottom; row++)
+        owner.fill(i, row * W + left, row * W + right);
     }
+    paintOwners();
     if (guide.checked) {
       const points = [];
       layout(0, N, x, y, z, z, points);
@@ -386,7 +435,7 @@
   function refresh() {
     x = Math.max(1 - z, Math.min(0, x));
     y = Math.max(1 - z, Math.min(0, y));
-    tip.hidden = true;
+    clearHover();
     if (!frame) frame = requestAnimationFrame(draw);
   }
   function resetView() {
@@ -427,65 +476,79 @@
     }
     refresh();
   };
+  let highlightEnabled = true;
   c.onpointerdown = (e) => {
-    tip.hidden = true;
-    drag = [e.clientX, e.clientY, x, y, firstRow];
+    if (e.button !== 0 || !e.isPrimary) return;
+    drag = { clientX: e.clientX, clientY: e.clientY, x, y, firstRow, moved: false };
     c.setPointerCapture(e.pointerId);
   };
-  c.onpointerup = c.onpointercancel = () => (drag = null);
-  c.onpointerleave = () => (tip.hidden = true);
-  let hoveredRva;
-  window.addEventListener("blur", () => (tip.hidden = true));
+  c.onpointerup = (e) => {
+    if (!drag || !e.isPrimary) return;
+    if (!drag.moved && e.pointerType !== "touch") {
+      highlightEnabled = !highlightEnabled;
+      clearHover();
+      pointer = e;
+      showHover();
+    }
+    drag = null;
+  };
+  c.onpointercancel = () => (drag = null);
+  function clearHover() {
+    if (hoverFrame) cancelAnimationFrame(hoverFrame);
+    hoverFrame = 0;
+    hoveredRva = undefined;
+    tip.hidden = true;
+    highlight();
+  }
+  c.onpointerleave = clearHover;
+  window.addEventListener("blur", clearHover);
   window.addEventListener("keydown", (e) => {
-    if (tip.hidden || !e.ctrlKey || e.altKey || e.key.toLowerCase() !== "c") return;
+    if (!e.ctrlKey || e.altKey || e.key.toLowerCase() !== "c") return;
     if (!window.getSelection().isCollapsed) return;
+    if (hoverFrame) {
+      cancelAnimationFrame(hoverFrame);
+      showHover();
+    }
+    if (tip.hidden) return;
     e.preventDefault();
     const text = e.shiftKey ? names[hoveredRva] : "0x" + hoveredRva.toString(16);
     if (text && !e.repeat) navigator.clipboard.writeText(text);
   });
   c.onpointermove = (e) => {
+    if (!e.isPrimary) return;
     const w = c.clientWidth;
     if (drag) {
-      const dx = (e.clientX - drag[0]) / w, dy = (e.clientY - drag[1]) / w;
+      const dx = (e.clientX - drag.clientX) / w, dy = (e.clientY - drag.clientY) / w;
+      if (!drag.moved && Math.hypot(dx, dy) * w < 3) return;
+      drag.moved = true;
       if (useLinearZoom()) {
-        const start = drag[4];
+        const start = drag.firstRow;
         const shift = Math.max(Math.floor(-start), Math.min(
           Math.ceil(rows * (z - 1) - start), Math.round(-dy * rows),
         ));
         if (firstRow === start + shift) return;
         firstRow = start + shift;
       } else {
-        x = drag[2] + dx;
-        y = drag[3] + dy;
+        x = drag.x + dx;
+        y = drag.y + dy;
       }
       refresh();
       return;
     }
-    const u = (e.offsetX / w - x) / z,
-      v = (e.offsetY / w - y) / z;
-    let j = 0;
-    if (sort.selectedIndex !== 1) {
-      j =
-        4 *
-        owner[
-          Math.min(W - 1, Math.floor((e.offsetY / w) * W)) * W +
-            Math.min(W - 1, Math.floor((e.offsetX / w) * W))
-        ];
-    } else
-      for (; j < boxes.length; j += 4) {
-        if (
-          u < boxes[j] ||
-          u >= boxes[j] + boxes[j + 2] ||
-          v < boxes[j + 1] ||
-          v >= boxes[j + 1] + boxes[j + 3]
-        )
-          continue;
-        break;
-      }
-    if (j < boxes.length) {
-      const i = j / 4,
-        a = addr[i];
+    pointer = { offsetX: e.offsetX, offsetY: e.offsetY, clientX: e.clientX, clientY: e.clientY };
+    if (!hoverFrame) hoverFrame = requestAnimationFrame(showHover);
+  };
+  function showHover() {
+    hoverFrame = 0;
+    const e = pointer, scale = W / c.clientWidth;
+    const col = Math.min(W - 1, Math.floor(e.offsetX * scale));
+    const row = Math.min(W - 1, Math.floor(e.offsetY * scale));
+    const i = owner[row * W + col];
+    if (i >= N) return clearHover();
+    const a = addr[i], group = membership[i];
+    if (a !== hoveredRva) {
       hoveredRva = a;
+      if (highlightEnabled) highlight(group);
       tip.textContent =
         (names[a] || "Unnamed") +
         (partial[a]
@@ -497,17 +560,13 @@
         a.toString(16) +
         "  ·  " +
         size[i].toLocaleString("en-US") +
-        " bytes";
+        " bytes" +
+        (group?.count > 1 ? "\n" + group.key + " · " + group.count + " named functions" : "");
       tip.hidden = false;
-      tip.style.left =
-        Math.max(
-          0,
-          Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 14),
-        ) + "px";
-      tip.style.top =
-        (e.clientY + tip.offsetHeight + 18 > innerHeight
-          ? e.clientY - tip.offsetHeight - 10
-          : e.clientY + 14) + "px";
-    } else tip.hidden = true;
-  };
+    }
+    const left = Math.max(0, Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 14));
+    const top = e.clientY + tip.offsetHeight + 18 > innerHeight
+      ? e.clientY - tip.offsetHeight - 10 : e.clientY + 14;
+    tip.style.transform = `translate(${left}px, ${top}px)`;
+  }
 </script>

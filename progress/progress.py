@@ -65,9 +65,12 @@ NON_CLASS_PREFIXES = {
 }
 
 
+CLASS_PREFIX = re.compile(r"([A-Za-z][A-Za-z0-9]*(?:__[A-Za-z0-9]+)*)_(?!_)")
+
+
 def prefix(name):
     """Keep nested classes together up to the first single underscore."""
-    match = re.match(r"([A-Za-z][A-Za-z0-9]*(?:__[A-Za-z0-9]+)*)_(?!_)", name)
+    match = CLASS_PREFIX.match(name)
     if match and match[1].partition("__")[0] not in NON_CLASS_PREFIXES:
         return match[1]
     return None
@@ -226,6 +229,8 @@ def main():
         ("NAME_MAP", named),
         ("PARTIAL_MAP", partial),
         ("COLOR_ARRAY", COLORS),
+        ("CLASS_PATTERN", CLASS_PREFIX.pattern),
+        ("NON_CLASSES", sorted(NON_CLASS_PREFIXES)),
     ]:
         values[key] = json.dumps(value, separators=(",", ":")).replace("<", "\\u003c")
     html = (HERE / "progress.html").read_text(encoding="utf8")
