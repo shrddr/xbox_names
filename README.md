@@ -56,9 +56,16 @@ Apply renames in your analysis database before exporting. A partial name is usef
 | Shared or folded helper | Describe the operation in snake_case, using hex for offsets | `return_FF`, `call_virtual_78_on_field_20` |
 | Global or static variable | Prefix with `g_` | `g_ScreenProbeTileDispatchArgs` |
 | Unresolved ECS identifier | Keep the component or global identifier | `CPedECS_GetC1E`, `GlobalECS_DispatchG41` |
-| Unresolved 32-bit hash | Keep all eight hexadecimal digits, including leading zeros | `WorldSys_0DB22B18_SkelUpdate` |
 
 Use uppercase hexadecimal without `0x` for hashes and virtual slot offsets. Pad slot offsets to at least two digits (`_q00`, `_q08`, `_q1A0`). Once you know a virtual method's purpose, use the regular method convention.
+
+Unresolved hashes: Keep all 8 (or 16) hexadecimal digits, including leading zeros
+
+| Symbol | Example |
+| --- | --- |
+| WorldSys of unknown purpose | `WorldSys_ED2FCC94` |
+| Parser struct | `ps_E65DA35E` |
+| Parser enum | `pe_391D8BAB` |
 
 Names matched by behavior to earlier games or hash-derived stay exact:
 
