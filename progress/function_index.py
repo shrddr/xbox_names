@@ -21,7 +21,7 @@ def main(source):
     ):
         raise ValueError("Expected a complete IDASQL addr,size export")
     rows = sorted((int(a) - BASE, int(size)) for a, size in result["rows"])
-    if len(rows) != result["row_count"] or len(rows) != 436336:
+    if len(rows) != result["row_count"] or len(rows) != 441842:
         raise ValueError("Unexpected function count for this IDA snapshot")
     lines = [f"# sha256={SHA256} text={TEXT[0]:x}-{TEXT[1]:x} count={len(rows)}\n"]
     prev = 0
