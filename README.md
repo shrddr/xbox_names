@@ -59,40 +59,36 @@ Apply renames in your analysis database before exporting. A partial name is usef
 
 Use uppercase hexadecimal without `0x` for hashes and virtual slot offsets. Pad slot offsets to at least two digits (`_q00`, `_q08`, `_q1A0`). Once you know a virtual method's purpose, use the regular method convention.
 
-Unresolved hashes: Keep all 8 (or 16) hexadecimal digits, including leading zeros
-
-| Symbol | Example |
-| --- | --- |
-| WorldSys of unknown purpose | `WorldSys_ED2FCC94` |
-| Parser struct | `ps_E65DA35E` |
-| Parser enum | `pe_391D8BAB` |
+Unresolved hashes: Keep all 8 (or 16) hexadecimal digits, including leading zeros:
+- `ps_EA6CB961_GetStructure`
+- `ScriptNative_C42E612F78EF8E8D`
 
 Names matched by behavior to earlier games or hash-derived stay exact:
 
 - `at`: A Template library (`atArray`, `atMap`, `atBinaryMap`, `atFixedArray`, `atBitSet`)
-- `aud`: Audio (`audGrainPlayer`, `audGranularMix`)
-- `bg`: Breakable (`bgGlassPane`, `bgTextureVarData`)
-- `cam`: Camera (`camCinematicDirector`, `camFollowCamera`)
+- `aud`: Audio (`audMixGroup`, `audEntity`, `audPedAudioEntity`, `audGrainPlayer`, `audGranularMix`)
+- `bg`: Breakable Glass (`bgConfig`, `bgCrackType`, `bgPhysData`, `bgTextureVarData`)
+- `cam`: Camera (`camCinematicDirector`, `camFollowCamera`, `camInterface`, `camViewModeState`)
 - `cr`: Creature (`crBehavior`, `crSkeleton`, `crPoseMatcher`, `crJointLimit`)
-  - `crmt`: Creature Motion (`crmtNodeIk`, `crmtNodeBlend`)
+  - `crmt`: Creature Motion (`crmtNodeBlend`, ``crmtNodeIk`, `crmtNodeJointLimit`)
 - `dat`: Data, the low-level resource and serialization layer (`datResource`, `datResourceMap`)
-- `fi`: File Interface (`fiDeviceMemory`, `fiDeviceTcpIp`)
-- `frag`: Fragment (`fragType`, `fragDrawable`, `fragJointData`)
-- `fw`: Framework (`fwEntity`, `fwArchetype`, `fwAssetStore`, `fwSettingsData`)
-  - `fwui`: UI Core (`fwuiStateBase`, `fwuiPanel`, `fwuiFlowBlock`)
+- `fi`: File Interface (`fiDeviceGrowBuffer`, `fiDeviceMemory`, `fiDeviceTcpIp`, `fiFileTypeInfo`)
+- `frag`: Fragment (`fragDrawable`, `fragInst`, `fragJointData`, `fragType`, `fragTypeGroup`)
+- `fw`: Framework (`fwArchetype`, `fwAssetStore`, `fwEntity`, `fwMapDataStore`, `fwSettingsData`)
+  - `fwui`: UI Core (`fwuiFlowBlock`, `fwuiPanel`, `fwuiScriptedApp`, `fwuiStateBase`)
 - `grc`: Graphics Core (`grcSetup`, `grcViewport`, `grcEffect`, `grcTexture`, `grcVertexBuffer`)
-- `grm`: Graphics Model (`grmShaderGroup`, `grmLodGroup`, `grmGeometry`)
-- `mv`: Motion Vector (`mvParameter`)
-- `par`: Parser (`parStructure`, `parManager`, `parPsoFile`)
-- `pg`: Paging (`pgBase`, `pgDictionary`, `pgStreamer`)
-- `ph`: Physics (`phBound`, `phInst`, `phBVH`)
-- `ptx`: Particle System / Core (`ptxManager`, `ptxKeyframe`, `ptxParticleRule`)
-  - `ptfx`: Particle Effects themselves (`ptfxScript`)
-- `rmc`: Render Model Core (`rmcDrawable`)
+- `grm`: Graphics Model (`grmGeometry`, `grmLodGroup`, `grmModel`, `grmShaderGroup`, `grmShaderFx`)
+- `mv`: Motion Vector (`mvNodeBlend`, `mvParameter`)
+- `par`: Parser (`parAttributeList`, `parInstanceVisitor`, `parManager`, `parPsoFile`, `parStructure`)
+- `pg`: Paging (`pgBase`, `pgDictionary`, `pgMappedPayload`, `pgPageMap`, `pgStreamer`)
+- `ph`: Physics (`phBound`, `phBVH`, `phInst`, `phRumbleProfile`, `phSoftBoundTuning`, `phTyreProfile`)
+- `ptx`: Particle System / Core (`ptxBehaviour`, `ptxDrawable`, `ptxEmitterRule`, `ptxFxList`, `ptxKeyframe`, `ptxManager`, `ptxShaderInfo`)
+  - `ptfx`: Particle Effects themselves (`ptfxAttach`, `ptfxScript`, `ptfxScriptInfo`)
+- `rmc`: Render Model Core (`rmcDrawableBase`, `rmcDrawable`)
 - `scr`: Scripting (`scrThread`, `scrGuid`)
 - `spd`: Spatial data (`spdAABB`, `spdSphere`, `spdGrid2D`, `spdPlane`)
 - `str`: Streaming (`strPackfileManager`)
-- `ui`: UI, title specific (`uiScreen`, `uiBinding`, `uiShaderSwatch`)
+- `ui`: UI, title specific (`uiBinding`, `uiBlipManager`, `uiScreen`, `uiShaderSwatch`, `uiSubtitlesStack`)
 
 Template instantiations are allowed (`SettingsItemSlider<int>`, `pgDictionary<grcTexture>`).
 
