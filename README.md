@@ -70,7 +70,7 @@ Names matched by behavior to earlier games or hash-derived stay exact:
 - `bg`: Breakable Glass (`bgConfig`, `bgCrackType`, `bgPhysData`, `bgTextureVarData`)
 - `cam`: Camera (`camCinematicDirector`, `camFollowCamera`, `camInterface`, `camViewModeState`)
 - `cr`: Creature (`crBehavior`, `crSkeleton`, `crPoseMatcher`, `crJointLimit`)
-  - `crmt`: Creature Motion (`crmtNodeBlend`, ``crmtNodeIk`, `crmtNodeJointLimit`)
+  - `crmt`: Creature Motion (`crmtNodeBlend`, `crmtNodeIk`, `crmtNodeJointLimit`)
 - `dat`: Data, the low-level resource and serialization layer (`datResource`, `datResourceMap`)
 - `fi`: File Interface (`fiDeviceGrowBuffer`, `fiDeviceMemory`, `fiDeviceTcpIp`, `fiFileTypeInfo`)
 - `frag`: Fragment (`fragDrawable`, `fragInst`, `fragJointData`, `fragType`, `fragTypeGroup`)
